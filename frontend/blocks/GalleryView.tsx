@@ -19,6 +19,112 @@ import { generation_controller } from "@/core/controllers"
 import { useController } from "@/components/hooks"
 import type { GeneratedImageItem } from "@/core/api"
 
+const GALLERY_CARD_PLACEHOLDER = <CardSkeleton aspect="square" />
+
+function copy_prompt_to_clipboard(prompt: string) {
+    if (!prompt) return
+    navigator.clipboard?.writeText(prompt)
+}
+
+function download_artwork(item: GeneratedImageItem) {
+    const link = document.createElement("a")
+    link.href = item.image_base64
+    link.download = `xfusion_${item.seed}.png`
+    link.click()
+}
+
+type GalleryArtworkCardProps = {
+    item: GeneratedImageItem
+    on_inspect: (item: GeneratedImageItem) => void
+    on_reuse_prompt: (item: GeneratedImageItem) => void
+    on_delete: (id: string, e?: React.MouseEvent) => void
+}
+
+function GalleryArtworkCard({ item, on_inspect, on_reuse_prompt, on_delete }: GalleryArtworkCardProps) {
+    return (
+        <ContextMenu
+            sections={[
+                {
+                    items: [
+                        {
+                            key: "inspect",
+                            label: "View details",
+                            icon: <Eye width={16} height={16} />,
+                            on_click: () => on_inspect(item)
+                        },
+                        {
+                            key: "reuse",
+                            label: "Reuse parameters",
+                            icon: <WandSparkles width={16} height={16} />,
+                            on_click: () => on_reuse_prompt(item)
+                        },
+                        {
+                            key: "copy_prompt",
+                            label: "Copy prompt",
+                            icon: <Copy width={16} height={16} />,
+                            disabled: !item.prompt,
+                            on_click: () => copy_prompt_to_clipboard(item.prompt)
+                        },
+                        {
+                            key: "download",
+                            label: "Download",
+                            icon: <Download width={16} height={16} />,
+                            on_click: () => download_artwork(item)
+                        },
+                        {
+                            key: "delete",
+                            label: "Delete artwork",
+                            icon: <Trash2 width={16} height={16} />,
+                            tone: "destructive",
+                            on_click: () => on_delete(item.id)
+                        }
+                    ]
+                }
+            ]}
+            on_click_trigger={() => on_inspect(item)}
+            className="h-full"
+            close_label="Close"
+        >
+            <Card
+                aspect="square"
+                className="cursor-pointer hover:-translate-y-1"
+                media={
+                    <Image
+                        src={item.image_base64}
+                        alt={item.prompt}
+                        className="w-full h-full object-cover group-hover:scale-105 transition duration-300"
+                        loading="lazy"
+                    />
+                }
+                hover_icon={<Eye width={20} height={20} />}
+                top_left={
+                    <Badge mono className="uppercase">
+                        {item.type}
+                    </Badge>
+                }
+                top_right={
+                    <Button
+                        variant="unstyled"
+                        size="icon"
+                        shape="pill"
+                        onPointerDown={(e) => e.stopPropagation()}
+                        onClick={(e) => on_delete(item.id, e)}
+                        className="size-7 bg-ui-scrim text-ui-label-overlay opacity-0 group-hover:opacity-100 focus-visible:opacity-100 hover:bg-ui-scrim-strong"
+                        title="Delete"
+                        aria-label="Delete artwork"
+                    >
+                        <Trash2 width={13} height={13} />
+                    </Button>
+                }
+                title={item.prompt || "(no prompt)"}
+                title_lines={2}
+                meta={`${item.width}×${item.height}`}
+                meta_trailing={item.elapsed_seconds !== undefined ? `${item.elapsed_seconds}s` : undefined}
+            />
+        </ContextMenu>
+    )
+}
+
 export function GalleryView() {
     const state = useController(generation_controller, {
         events: ["history_change", "change"]
@@ -40,13 +146,17 @@ export function GalleryView() {
 
     const current_modal_item = inspected_item ?? cached_item
 
-    const handle_delete = async (id: string, e?: React.MouseEvent) => {
+    const handle_delete = useCallback(async (id: string, e?: React.MouseEvent) => {
         e?.stopPropagation()
         await generation_controller.delete_image(id)
-        if (inspected_item?.id === id) {
-            close_inspection()
-        }
-    }
+        set_inspected_item((prev) => {
+            if (prev?.id === id) {
+                view_switcher_controller.show_toolbar()
+                return null
+            }
+            return prev
+        })
+    }, [])
 
     const handle_reuse_prompt = useCallback(
         (item: GeneratedImageItem) => {
@@ -57,18 +167,6 @@ export function GalleryView() {
         },
         [close_inspection]
     )
-
-    const handle_copy_prompt = (prompt: string) => {
-        if (!prompt) return
-        navigator.clipboard?.writeText(prompt)
-    }
-
-    const handle_download = (item: GeneratedImageItem) => {
-        const link = document.createElement("a")
-        link.href = item.image_base64
-        link.download = `xfusion_${item.seed}.png`
-        link.click()
-    }
 
     return (
         <div className="w-full max-w-6xl mx-auto px-4 py-6 pb-28">
@@ -97,90 +195,14 @@ export function GalleryView() {
                             key={item.id}
                             className="w-full"
                             root_margin="100% 200%"
-                            placeholder={<CardSkeleton aspect="square" />}
+                            placeholder={GALLERY_CARD_PLACEHOLDER}
                         >
-                            <ContextMenu
-                                sections={[
-                                    {
-                                        items: [
-                                            {
-                                                key: "inspect",
-                                                label: "View details",
-                                                icon: <Eye width={16} height={16} />,
-                                                on_click: () => open_inspection(item)
-                                            },
-                                            {
-                                                key: "reuse",
-                                                label: "Reuse parameters",
-                                                icon: <WandSparkles width={16} height={16} />,
-                                                on_click: () => handle_reuse_prompt(item)
-                                            },
-                                            {
-                                                key: "copy_prompt",
-                                                label: "Copy prompt",
-                                                icon: <Copy width={16} height={16} />,
-                                                disabled: !item.prompt,
-                                                on_click: () => handle_copy_prompt(item.prompt)
-                                            },
-                                            {
-                                                key: "download",
-                                                label: "Download",
-                                                icon: <Download width={16} height={16} />,
-                                                on_click: () => handle_download(item)
-                                            },
-                                            {
-                                                key: "delete",
-                                                label: "Delete artwork",
-                                                icon: <Trash2 width={16} height={16} />,
-                                                tone: "destructive",
-                                                on_click: () => handle_delete(item.id)
-                                            }
-                                        ]
-                                    }
-                                ]}
-                                on_click_trigger={() => open_inspection(item)}
-                                className="h-full"
-                                close_label="Close"
-                            >
-                                <Card
-                                    aspect="square"
-                                    className="cursor-pointer hover:-translate-y-1"
-                                    media={
-                                        <Image
-                                            src={item.image_base64}
-                                            alt={item.prompt}
-                                            className="w-full h-full object-cover group-hover:scale-105 transition duration-300"
-                                            loading="lazy"
-                                        />
-                                    }
-                                    hover_icon={<Eye width={20} height={20} />}
-                                    top_left={
-                                        <Badge mono className="uppercase">
-                                            {item.type}
-                                        </Badge>
-                                    }
-                                    top_right={
-                                        <Button
-                                            variant="unstyled"
-                                            size="icon"
-                                            shape="pill"
-                                            onPointerDown={(e) => e.stopPropagation()}
-                                            onClick={(e) => handle_delete(item.id, e)}
-                                            className="size-7 bg-ui-scrim text-ui-label-overlay opacity-0 group-hover:opacity-100 focus-visible:opacity-100 hover:bg-ui-scrim-strong"
-                                            title="Delete"
-                                            aria-label="Delete artwork"
-                                        >
-                                            <Trash2 width={13} height={13} />
-                                        </Button>
-                                    }
-                                    title={item.prompt || "(no prompt)"}
-                                    title_lines={2}
-                                    meta={`${item.width}×${item.height}`}
-                                    meta_trailing={
-                                        item.elapsed_seconds !== undefined ? `${item.elapsed_seconds}s` : undefined
-                                    }
-                                />
-                            </ContextMenu>
+                            <GalleryArtworkCard
+                                item={item}
+                                on_inspect={open_inspection}
+                                on_reuse_prompt={handle_reuse_prompt}
+                                on_delete={handle_delete}
+                            />
                         </LazyContainer>
                     ))}
                 </div>
