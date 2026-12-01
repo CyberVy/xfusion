@@ -6,20 +6,17 @@ import {
     Badge,
     Button,
     Card,
-    CardSkeleton,
     ContextMenu,
     EmptyState,
     Image,
-    LazyContainer,
     Modal,
     Text,
+    VirtualGrid,
     view_switcher_controller
 } from "@/components"
 import { generation_controller } from "@/core/controllers"
 import { useController } from "@/components/hooks"
 import type { GeneratedImageItem } from "@/core/api"
-
-const GALLERY_CARD_PLACEHOLDER = <CardSkeleton aspect="square" />
 
 function copy_prompt_to_clipboard(prompt: string) {
     if (!prompt) return
@@ -189,23 +186,20 @@ export function GalleryView() {
                     description="Images you generate are saved on this device and listed here."
                 />
             ) : (
-                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
-                    {state.history.map((item) => (
-                        <LazyContainer
-                            key={item.id}
-                            className="w-full"
-                            root_margin="100% 200%"
-                            placeholder={GALLERY_CARD_PLACEHOLDER}
-                        >
-                            <GalleryArtworkCard
-                                item={item}
-                                on_inspect={open_inspection}
-                                on_reuse_prompt={handle_reuse_prompt}
-                                on_delete={handle_delete}
-                            />
-                        </LazyContainer>
-                    ))}
-                </div>
+                <VirtualGrid
+                    items={state.history}
+                    get_item_key={(item) => item.id}
+                    grid_class_name="grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4"
+                    estimate_row_height={260}
+                    render_item={(item) => (
+                        <GalleryArtworkCard
+                            item={item}
+                            on_inspect={open_inspection}
+                            on_reuse_prompt={handle_reuse_prompt}
+                            on_delete={handle_delete}
+                        />
+                    )}
+                />
             )}
 
             {/* Artwork Details Modal */}
