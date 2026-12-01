@@ -542,7 +542,9 @@ export function WorkspaceView() {
                                     trigger_class_name="w-full min-w-0 h-10 px-3 text-sm"
                                     value={schedulers.includes(state.scheduler) ? state.scheduler : schedulers[0]}
                                     on_change={(scheduler) => generation_controller.set_params({ scheduler })}
-                                    indicator={<ChevronDown width={14} height={14} className="opacity-55" />}
+                                    indicator={
+                                        <ChevronDown width={14} height={14} className="text-ui-label-secondary" />
+                                    }
                                     selected_indicator={<Check width={14} height={14} />}
                                     options={schedulers.map((name) => ({ value: name, label: name }))}
                                 />

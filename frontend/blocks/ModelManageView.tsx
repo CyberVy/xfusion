@@ -50,7 +50,7 @@ const MEMORY_MODES = [
 const FIELD_CLASS =
     "rounded-xl bg-ui-fill-subtle border border-ui-border focus-within:border-ui-border-strong transition"
 
-const SELECT_INDICATOR = <ChevronDown width={14} height={14} className="opacity-55" />
+const SELECT_INDICATOR = <ChevronDown width={14} height={14} className="text-ui-label-secondary" />
 const SELECT_SELECTED_INDICATOR = <Check width={14} height={14} />
 
 function Panel({ title, description, children }: { title: string; description: string; children: ReactNode }) {
