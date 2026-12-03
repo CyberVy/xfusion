@@ -74,7 +74,7 @@ export function MaskPainter({ image_src, on_mask_change }: MaskPainterProps) {
                             height: e.currentTarget.naturalHeight
                         })
                     }
-                    className="block max-w-full max-h-[50vh] w-auto h-auto rounded-xl pointer-events-none select-none"
+                    className="block max-w-full max-h-[50vh] w-auto h-auto rounded-xl pointer-events-none"
                     draggable={false}
                 />
                 {natural_size && (

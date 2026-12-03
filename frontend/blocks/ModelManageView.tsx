@@ -354,7 +354,7 @@ export function ModelManageView() {
                 </div>
 
                 <div className="flex flex-col gap-2">
-                    <label className="flex items-center gap-2 cursor-pointer select-none">
+                    <label className="flex items-center gap-2 cursor-pointer">
                         <input
                             type="checkbox"
                             checked={delete_file_after_load}

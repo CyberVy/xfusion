@@ -216,7 +216,7 @@ export function GalleryView() {
                             <Image
                                 src={current_modal_item.image_base64}
                                 alt={current_modal_item.prompt}
-                                className="max-w-full max-h-full object-contain rounded-xl select-none"
+                                className="max-w-full max-h-full object-contain rounded-xl"
                             />
                         </div>
 

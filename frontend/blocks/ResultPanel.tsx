@@ -87,7 +87,7 @@ export function ResultPanel() {
                         <ImageView
                             src={selected.image_base64}
                             alt={selected.prompt}
-                            className={`max-w-full max-h-[65vh] object-contain rounded-2xl select-none transition-opacity ${
+                            className={`max-w-full max-h-[65vh] object-contain rounded-2xl transition-opacity ${
                                 state.is_generating ? "opacity-30" : ""
                             }`}
                         />

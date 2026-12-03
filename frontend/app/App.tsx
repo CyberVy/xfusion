@@ -31,7 +31,7 @@ export default function App() {
 
     return (
         <>
-            <div className="select-none min-h-screen" {...(show_launch_animation ? { inert: true } : {})}>
+            <div className="min-h-screen" {...(show_launch_animation ? { inert: true } : {})}>
                 <ViewSwitcher<ActiveView>
                     id="xfusion_switcher"
                     toolbar_layout="bottom-floating"

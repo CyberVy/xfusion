@@ -235,7 +235,7 @@ export function WorkspaceView() {
                                         <img
                                             src={source_image}
                                             alt="Source"
-                                            className="max-w-full max-h-[40vh] rounded-xl object-contain select-none"
+                                            className="max-w-full max-h-[40vh] rounded-xl object-contain"
                                         />
                                     ))}
                             </ImageSourceInput>
@@ -385,7 +385,7 @@ export function WorkspaceView() {
                     <div className="flex flex-col gap-2">
                         {state.is_generating ? (
                             <div className="flex gap-2 w-full">
-                                <div className="flex-1 h-12 rounded-2xl bg-ui-fill-active text-ui-label-secondary flex items-center justify-center gap-2 select-none">
+                                <div className="flex-1 h-12 rounded-2xl bg-ui-fill-active text-ui-label-secondary flex items-center justify-center gap-2">
                                     <RefreshCw width={16} height={16} className="animate-spin" />
                                     <Text variant="body" weight="medium" tone="inherit">
                                         {state.progress?.active
