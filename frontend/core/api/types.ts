@@ -61,17 +61,22 @@ export type StreamGenerationEvent =
     | { type: "done"; data: StreamDoneEvent }
     | { type: "progress"; data: GenerationProgress }
 
-export interface GeneratedImageItem {
+export type GenerationTaskType = "txt2img" | "img2img" | "inpaint"
+
+export interface GeneratedImageMeta {
     id: string
-    image_base64: string
     seed: number
     prompt: string
     negative_prompt?: string
     width: number
     height: number
     created_at: number
-    type: "txt2img" | "img2img" | "inpaint"
+    type: GenerationTaskType
     elapsed_seconds?: number
+}
+
+export interface GeneratedImageItem extends GeneratedImageMeta {
+    image_url: string
 }
 
 export interface ModelLoadOptions {

@@ -6,27 +6,18 @@ import type { ReactNode } from "react"
 import { Button, ContextMenu, Text } from "@/components"
 
 export type ImageSourceInputProps = {
-    image: string | null
-    on_change: (image: string | null) => void
+    image_url: string | null
+    on_change: (image: Blob | null) => void
     children?: ReactNode
 }
 
-function read_file_as_data_url(file: File): Promise<string> {
-    return new Promise((resolve, reject) => {
-        const reader = new FileReader()
-        reader.onload = () => resolve(reader.result as string)
-        reader.onerror = () => reject(reader.error)
-        reader.readAsDataURL(file)
-    })
-}
-
-export function ImageSourceInput({ image, on_change, children }: ImageSourceInputProps) {
+export function ImageSourceInput({ image_url, on_change, children }: ImageSourceInputProps) {
     const file_input_ref = useRef<HTMLInputElement | null>(null)
     const [is_drag_over, set_is_drag_over] = useState(false)
 
-    const accept_file = async (file: File | undefined) => {
+    const accept_file = (file: File | undefined) => {
         if (!file || !file.type.startsWith("image/")) return
-        on_change(await read_file_as_data_url(file))
+        on_change(file)
     }
 
     const open_file_picker = () => file_input_ref.current?.click()
@@ -39,7 +30,7 @@ export function ImageSourceInput({ image, on_change, children }: ImageSourceInpu
                 const image_type = item.types.find((t) => t.startsWith("image/"))
                 if (image_type) {
                     const blob = await item.getType(image_type)
-                    on_change(await read_file_as_data_url(new File([blob], "pasted.png", { type: image_type })))
+                    on_change(blob)
                     return
                 }
             }
@@ -72,7 +63,7 @@ export function ImageSourceInput({ image, on_change, children }: ImageSourceInpu
                 className="hidden"
             />
 
-            {image ? (
+            {image_url ? (
                 <div className="flex flex-col gap-2.5">
                     <ContextMenu
                         className="w-full"

@@ -3,17 +3,19 @@
 import { useRef, useState } from "react"
 import type { PointerEvent } from "react"
 import { Button, Text } from "@/components"
+import { canvas_to_blob } from "@/core/image_blob"
 
 export type MaskPainterProps = {
-    image_src: string
-    on_mask_change: (mask_data_url: string | null) => void
+    image_url: string
+    on_mask_change: (mask: Blob | null) => void
 }
 
 type CanvasPoint = { x: number; y: number }
 
-export function MaskPainter({ image_src, on_mask_change }: MaskPainterProps) {
+export function MaskPainter({ image_url, on_mask_change }: MaskPainterProps) {
     const canvas_ref = useRef<HTMLCanvasElement | null>(null)
     const last_point_ref = useRef<CanvasPoint | null>(null)
+    const mask_version_ref = useRef(0)
     const [natural_size, set_natural_size] = useState<{ width: number; height: number } | null>(null)
     const [brush_size, set_brush_size] = useState(36)
 
@@ -50,13 +52,17 @@ export function MaskPainter({ image_src, on_mask_change }: MaskPainterProps) {
         last_point_ref.current = point
     }
 
-    const handle_pointer_end = (e: PointerEvent<HTMLCanvasElement>) => {
+    const handle_pointer_end = async (e: PointerEvent<HTMLCanvasElement>) => {
         if (!last_point_ref.current) return
         last_point_ref.current = null
-        on_mask_change(e.currentTarget.toDataURL("image/png"))
+        const version = ++mask_version_ref.current
+        const blob = await canvas_to_blob(e.currentTarget, "image/png")
+        if (version !== mask_version_ref.current) return
+        on_mask_change(blob)
     }
 
     const clear_mask = () => {
+        mask_version_ref.current++
         const canvas = canvas_ref.current
         canvas?.getContext("2d")?.clearRect(0, 0, canvas.width, canvas.height)
         on_mask_change(null)
@@ -66,7 +72,7 @@ export function MaskPainter({ image_src, on_mask_change }: MaskPainterProps) {
         <div className="flex flex-col items-center gap-3 w-full">
             <div className="relative max-w-full">
                 <img
-                    src={image_src}
+                    src={image_url}
                     alt="Inpainting source"
                     onLoad={(e) =>
                         set_natural_size({

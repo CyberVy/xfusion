@@ -17,6 +17,9 @@ import {
 import { generation_controller } from "@/core/controllers"
 import { useController } from "@/components/hooks"
 import type { GeneratedImageItem } from "@/core/api"
+import type { GenerationState } from "@/core/controllers"
+
+const select_history = (s: GenerationState) => s.history
 
 function copy_prompt_to_clipboard(prompt: string) {
     if (!prompt) return
@@ -25,7 +28,7 @@ function copy_prompt_to_clipboard(prompt: string) {
 
 function download_artwork(item: GeneratedImageItem) {
     const link = document.createElement("a")
-    link.href = item.image_base64
+    link.href = item.image_url
     link.download = `xfusion_${item.seed}.png`
     link.click()
 }
@@ -87,7 +90,7 @@ function GalleryArtworkCard({ item, on_inspect, on_reuse_prompt, on_delete }: Ga
                 className="cursor-pointer hover:-translate-y-1"
                 media={
                     <Image
-                        src={item.image_base64}
+                        src={item.image_url}
                         alt={item.prompt}
                         className="w-full h-full object-cover group-hover:scale-105 transition duration-300"
                         loading="lazy"
@@ -123,8 +126,9 @@ function GalleryArtworkCard({ item, on_inspect, on_reuse_prompt, on_delete }: Ga
 }
 
 export function GalleryView() {
-    const state = useController(generation_controller, {
-        events: ["history_change", "change"]
+    const history = useController(generation_controller, {
+        events: ["history_change"],
+        selector: select_history
     })
 
     const [inspected_item, set_inspected_item] = useState<GeneratedImageItem | null>(null)
@@ -173,12 +177,12 @@ export function GalleryView() {
                         Artworks Gallery
                     </Text>
                     <Text as="p" variant="caption" tone="secondary">
-                        {state.history.length} creations saved in local device storage
+                        {history.length} creations saved in local device storage
                     </Text>
                 </div>
             </div>
 
-            {state.history.length === 0 ? (
+            {history.length === 0 ? (
                 <EmptyState
                     size="page"
                     icon={<Images width={48} height={48} />}
@@ -187,7 +191,7 @@ export function GalleryView() {
                 />
             ) : (
                 <VirtualGrid
-                    items={state.history}
+                    items={history}
                     get_item_key={(item) => item.id}
                     grid_class_name="grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4"
                     estimate_row_height={260}
@@ -214,7 +218,7 @@ export function GalleryView() {
                     <div className="flex flex-col md:flex-row gap-6">
                         <div className="md:w-1/2 flex items-center justify-center bg-ui-fill-subtle rounded-2xl overflow-hidden aspect-square p-2.5 sm:p-3">
                             <Image
-                                src={current_modal_item.image_base64}
+                                src={current_modal_item.image_url}
                                 alt={current_modal_item.prompt}
                                 className="max-w-full max-h-full object-contain rounded-xl"
                             />
@@ -309,7 +313,7 @@ export function GalleryView() {
                                     </span>
                                 </Button>
                                 <a
-                                    href={current_modal_item.image_base64}
+                                    href={current_modal_item.image_url}
                                     download={`xfusion_${current_modal_item.seed}.png`}
                                     className="flex-1 py-2.5 rounded-xl bg-ui-fill-solid text-ui-label-inverse flex items-center justify-center hover:opacity-90 transition"
                                 >

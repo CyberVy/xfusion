@@ -6,13 +6,13 @@ import type { ReactNode } from "react"
 import { Button, SectionHeader, Select, Text } from "@/components"
 import { useController } from "@/components/hooks"
 import { generation_controller, model_controller } from "@/core/controllers"
+import type { GenerationTaskType, SystemInfo } from "@/core/api"
+import type { GenerationState, ModelState } from "@/core/controllers"
 import { ImageSourceInput } from "./ImageSourceInput"
 import { MaskPainter } from "./MaskPainter"
 import { ResultPanel } from "./ResultPanel"
 
-type WorkspaceMode = "txt2img" | "img2img" | "inpaint"
-
-const MODES: { id: WorkspaceMode; label: string }[] = [
+const MODES: { id: GenerationTaskType; label: string }[] = [
     { id: "txt2img", label: "Text to Image" },
     { id: "img2img", label: "Image to Image" },
     { id: "inpaint", label: "Inpaint" }
@@ -29,6 +29,40 @@ const SIZE_PRESETS = [
 
 const FIELD_CLASS =
     "w-full rounded-xl bg-ui-fill-subtle border border-ui-border focus:outline-none focus:border-ui-border-strong transition"
+
+const select_status = (s: GenerationState) => s.status
+const select_inputs = (s: GenerationState) => s.inputs
+const select_mode = (s: GenerationState) => s.inputs.mode
+const select_prompt = (s: GenerationState) => s.params.prompt
+const select_negative_prompt = (s: GenerationState) => s.params.negative_prompt
+const select_controlnet_scale = (s: GenerationState) => s.params.controlnet_scale
+const select_canny_low = (s: GenerationState) => s.params.canny_low
+const select_canny_high = (s: GenerationState) => s.params.canny_high
+const select_img2img_strength = (s: GenerationState) => s.params.img2img_strength
+const select_inpaint_strength = (s: GenerationState) => s.params.inpaint_strength
+const select_width = (s: GenerationState) => s.params.width
+const select_height = (s: GenerationState) => s.params.height
+const select_steps = (s: GenerationState) => s.params.steps
+const select_guidance = (s: GenerationState) => s.params.guidance
+const select_image_count = (s: GenerationState) => s.params.image_count
+const select_clip_skip = (s: GenerationState) => s.params.clip_skip
+const select_scheduler = (s: GenerationState) => s.params.scheduler
+const select_seed = (s: GenerationState) => s.params.seed
+const select_system_info = (s: ModelState) => s.system_info
+
+function resolve_workspace_modes(system_info: SystemInfo | null, current_mode: GenerationTaskType) {
+    const reported_tasks = system_info?.tasks
+    const visible_modes =
+        reported_tasks && reported_tasks.length > 0 ? MODES.filter((item) => reported_tasks.includes(item.id)) : MODES
+    const selected_mode = visible_modes.some((item) => item.id === current_mode)
+        ? current_mode
+        : (visible_modes[0]?.id ?? "txt2img")
+    return {
+        visible_modes,
+        selected_mode,
+        needs_source: selected_mode !== "txt2img"
+    }
+}
 
 function snap_dimension(value: number): number {
     const clamped = Math.min(2048, Math.max(512, Math.round(value) || 512))
@@ -110,82 +144,563 @@ function ParamSlider({ label, value, min, max, step, on_change }: ParamSliderPro
     )
 }
 
-export function WorkspaceView() {
-    const state = useController(generation_controller, { events: ["change"] })
-    const model_state = useController(model_controller, { events: ["change"] })
+function ControlNetParamSliders() {
+    const controlnet_scale = useController(generation_controller, {
+        events: ["params_change"],
+        selector: select_controlnet_scale
+    })
+    const canny_low = useController(generation_controller, {
+        events: ["params_change"],
+        selector: select_canny_low
+    })
+    const canny_high = useController(generation_controller, {
+        events: ["params_change"],
+        selector: select_canny_high
+    })
 
-    const [mode, set_mode] = useState<WorkspaceMode>("txt2img")
-    const [source_image, set_source_image] = useState<string | null>(null)
-    const [mask_image, set_mask_image] = useState<string | null>(null)
-    const [use_controlnet, set_use_controlnet] = useState(false)
-    const [control_image, set_control_image] = useState<string | null>(null)
-    const [control_preview, set_control_preview] = useState<string | null>(null)
-    const [preview_error, set_preview_error] = useState<string | null>(null)
-    const [is_previewing, set_is_previewing] = useState(false)
-    const [ip_adapter_image, set_ip_adapter_image] = useState<string | null>(null)
+    return (
+        <>
+            <ParamSlider
+                label="Control scale"
+                value={controlnet_scale}
+                min={0}
+                max={1}
+                step={0.05}
+                on_change={(value) => generation_controller.set_params({ controlnet_scale: value })}
+            />
+            <div className="grid grid-cols-2 gap-3">
+                <ParamSlider
+                    label="Low threshold"
+                    value={canny_low}
+                    min={0}
+                    max={255}
+                    step={5}
+                    on_change={(value) => generation_controller.set_params({ canny_low: value })}
+                />
+                <ParamSlider
+                    label="High threshold"
+                    value={canny_high}
+                    min={0}
+                    max={255}
+                    step={5}
+                    on_change={(value) => generation_controller.set_params({ canny_high: value })}
+                />
+            </div>
+        </>
+    )
+}
 
-    const adapters = model_state.system_info?.adapters
-    const reported_tasks = model_state.system_info?.tasks
-    const visible_modes =
-        reported_tasks && reported_tasks.length > 0 ? MODES.filter((item) => reported_tasks.includes(item.id)) : MODES
-    const supports_controlnet = !model_state.system_info?.model_version || Boolean(adapters?.includes("controlnet"))
-    const supports_negative_prompt = model_state.system_info?.accepts_negative_prompt !== false
-    const supports_clip_skip = model_state.system_info?.accepts_clip_skip !== false
-    const schedulers = model_state.system_info?.schedulers ?? []
-    const selected_mode = visible_modes.some((item) => item.id === mode) ? mode : (visible_modes[0]?.id ?? "txt2img")
-    const needs_source = selected_mode !== "txt2img"
-    const resolved_control_image = use_controlnet ? control_image || (needs_source ? source_image : null) : null
+function WorkspaceInputsSection() {
+    const inputs = useController(generation_controller, {
+        events: ["inputs_change"],
+        selector: select_inputs
+    })
+    const system_info = useController(model_controller, {
+        events: ["change"],
+        selector: select_system_info
+    })
+
+    const { visible_modes, selected_mode, needs_source } = resolve_workspace_modes(system_info, inputs.mode)
+    const supports_controlnet = !system_info?.model_version || Boolean(system_info.adapters?.includes("controlnet"))
+    const resolved_control_image_url = inputs.use_controlnet
+        ? inputs.control_image_url || (needs_source ? inputs.source_image_url : null)
+        : null
+
+    return (
+        <>
+            <div
+                className={`grid p-1.5 rounded-full bg-ui-fill-subtle gap-1 ${
+                    visible_modes.length <= 1
+                        ? "grid-cols-1"
+                        : visible_modes.length === 2
+                          ? "grid-cols-2"
+                          : "grid-cols-3"
+                }`}
+            >
+                {visible_modes.map((item) => (
+                    <Button
+                        key={item.id}
+                        variant="unstyled"
+                        shape="pill"
+                        aria-pressed={selected_mode === item.id}
+                        onClick={() => generation_controller.set_mode(item.id)}
+                        className={`h-9 text-xs sm:text-sm font-medium ${
+                            selected_mode === item.id
+                                ? "bg-ui-surface-elevated text-ui-label-strong shadow-sm"
+                                : "text-ui-label-secondary hover:text-ui-label-strong"
+                        }`}
+                    >
+                        {item.label}
+                    </Button>
+                ))}
+            </div>
+
+            {needs_source && (
+                <Section title={selected_mode === "inpaint" ? "Source image and mask" : "Source image"}>
+                    <ImageSourceInput
+                        image_url={inputs.source_image_url}
+                        on_change={(blob) => generation_controller.set_source_image(blob)}
+                    >
+                        {inputs.source_image_url &&
+                            (selected_mode === "inpaint" ? (
+                                <MaskPainter
+                                    key={inputs.source_image_url}
+                                    image_url={inputs.source_image_url}
+                                    on_mask_change={(blob) => generation_controller.set_mask_image(blob)}
+                                />
+                            ) : (
+                                <img
+                                    src={inputs.source_image_url}
+                                    alt="Source"
+                                    className="max-w-full max-h-[40vh] rounded-xl object-contain"
+                                />
+                            ))}
+                    </ImageSourceInput>
+                </Section>
+            )}
+
+            <Section title="ControlNet">
+                {!supports_controlnet ? (
+                    <Text as="p" variant="body" tone="secondary">
+                        ControlNet is not available for this model.
+                    </Text>
+                ) : (
+                    <>
+                        <Button
+                            variant={inputs.use_controlnet ? "primary" : "secondary"}
+                            size="auto"
+                            shape="pill"
+                            aria-pressed={inputs.use_controlnet}
+                            onClick={() => generation_controller.set_use_controlnet(!inputs.use_controlnet)}
+                            className="h-10 px-4 text-sm font-medium"
+                        >
+                            {inputs.use_controlnet ? "Control image on" : "Control image off"}
+                        </Button>
+                        {inputs.use_controlnet && (
+                            <>
+                                <ImageSourceInput
+                                    image_url={inputs.control_image_url}
+                                    on_change={(blob) => generation_controller.set_control_image(blob)}
+                                >
+                                    {inputs.control_image_url && (
+                                        <img
+                                            src={inputs.control_image_url}
+                                            alt="Control"
+                                            className="max-w-full max-h-[30vh] rounded-xl object-contain"
+                                        />
+                                    )}
+                                </ImageSourceInput>
+                                <Text as="p" variant="caption" tone="tertiary">
+                                    {needs_source
+                                        ? "Empty uses the source image. The server turns it into a Canny edge map."
+                                        : "The server turns this image into a Canny edge map."}
+                                </Text>
+                                <ControlNetParamSliders />
+                                <Button
+                                    variant="secondary"
+                                    size="auto"
+                                    className="h-10 px-4 text-sm font-medium"
+                                    onClick={() => generation_controller.preview_canny()}
+                                    disabled={!resolved_control_image_url || inputs.is_previewing_canny}
+                                >
+                                    {inputs.is_previewing_canny ? "Rendering preview" : "Preview edges"}
+                                </Button>
+                                {inputs.preview_error && (
+                                    <Text as="p" variant="caption" className="wrap-break-word">
+                                        {inputs.preview_error}
+                                    </Text>
+                                )}
+                                {inputs.control_preview_url && (
+                                    <div className="flex justify-center p-3 rounded-2xl bg-ui-fill-subtle">
+                                        <img
+                                            src={inputs.control_preview_url}
+                                            alt="Canny preview"
+                                            className="max-w-full max-h-[30vh] rounded-xl object-contain"
+                                        />
+                                    </div>
+                                )}
+                            </>
+                        )}
+                    </>
+                )}
+            </Section>
+
+            {system_info?.ip_adapter && (
+                <Section title="IP-Adapter image">
+                    <ImageSourceInput
+                        image_url={inputs.ip_adapter_image_url}
+                        on_change={(blob) => generation_controller.set_ip_adapter_image(blob)}
+                    >
+                        {inputs.ip_adapter_image_url && (
+                            <img
+                                src={inputs.ip_adapter_image_url}
+                                alt="IP-Adapter reference"
+                                className="max-w-full max-h-[30vh] rounded-xl object-contain"
+                            />
+                        )}
+                    </ImageSourceInput>
+                </Section>
+            )}
+        </>
+    )
+}
+
+function WorkspacePromptSection() {
+    const prompt = useController(generation_controller, {
+        events: ["params_change"],
+        selector: select_prompt
+    })
+    const negative_prompt = useController(generation_controller, {
+        events: ["params_change"],
+        selector: select_negative_prompt
+    })
+    const mode = useController(generation_controller, {
+        events: ["inputs_change"],
+        selector: select_mode
+    })
+    const system_info = useController(model_controller, {
+        events: ["change"],
+        selector: select_system_info
+    })
+
+    const { selected_mode } = resolve_workspace_modes(system_info, mode)
+    const supports_negative_prompt = system_info?.accepts_negative_prompt !== false
+
+    return (
+        <Section title="Prompt">
+            <textarea
+                value={prompt}
+                onChange={(e) => generation_controller.set_params({ prompt: e.target.value })}
+                placeholder={
+                    selected_mode === "inpaint"
+                        ? "Describe what should appear in the painted area"
+                        : "Describe the image you want"
+                }
+                rows={4}
+                className={`${FIELD_CLASS} p-3.5 text-sm leading-relaxed resize-y`}
+            />
+            {supports_negative_prompt && (
+                <textarea
+                    value={negative_prompt}
+                    onChange={(e) => generation_controller.set_params({ negative_prompt: e.target.value })}
+                    placeholder="Negative prompt"
+                    rows={2}
+                    className={`${FIELD_CLASS} p-3 text-xs leading-relaxed text-ui-label-secondary resize-y`}
+                />
+            )}
+        </Section>
+    )
+}
+
+function WorkspaceGenerateSection() {
+    const status = useController(generation_controller, {
+        events: ["status_change"],
+        selector: select_status
+    })
+    const inputs = useController(generation_controller, {
+        events: ["inputs_change"],
+        selector: select_inputs
+    })
+    const system_info = useController(model_controller, {
+        events: ["change"],
+        selector: select_system_info
+    })
+
+    const { selected_mode, needs_source } = resolve_workspace_modes(system_info, inputs.mode)
+    const resolved_control_image_url = inputs.use_controlnet
+        ? inputs.control_image_url || (needs_source ? inputs.source_image_url : null)
+        : null
     const can_generate =
-        !state.is_generating &&
-        (!needs_source || source_image !== null) &&
-        (selected_mode !== "inpaint" || mask_image !== null) &&
-        (!use_controlnet || resolved_control_image !== null)
-
-    const handle_mode_change = (next_mode: WorkspaceMode) => {
-        set_mode(next_mode)
-        generation_controller.clear_error()
-    }
-
-    const handle_source_change = (image: string | null) => {
-        set_source_image(image)
-        set_mask_image(null)
-    }
-
-    const generation_extras = {
-        control_image: resolved_control_image,
-        reference_image: model_state.system_info?.ip_adapter ? ip_adapter_image : null
-    }
-
-    const handle_generate = () => {
-        if (selected_mode === "txt2img") {
-            generation_controller.generate_txt2img(generation_extras)
-        } else if (selected_mode === "img2img" && source_image) {
-            generation_controller.generate_img2img(source_image, generation_extras)
-        } else if (selected_mode === "inpaint" && source_image && mask_image) {
-            generation_controller.generate_inpaint(source_image, mask_image, generation_extras)
-        }
-    }
-
-    const handle_preview = async () => {
-        if (!resolved_control_image) return
-        set_is_previewing(true)
-        set_preview_error(null)
-        try {
-            set_control_preview(
-                await model_controller.preview_canny(resolved_control_image, state.canny_low, state.canny_high)
-            )
-        } catch (err: any) {
-            set_preview_error(err.message || "Preview failed")
-        } finally {
-            set_is_previewing(false)
-        }
-    }
+        !status.is_generating &&
+        (!needs_source || inputs.source_image_url !== null) &&
+        (selected_mode !== "inpaint" || inputs.mask_image_url !== null) &&
+        (!inputs.use_controlnet || resolved_control_image_url !== null)
 
     let generate_hint: string | null = null
-    if (needs_source && !source_image) generate_hint = "Add a source image to continue"
-    else if (selected_mode === "inpaint" && !mask_image) generate_hint = "Paint over the area you want to change"
-    else if (use_controlnet && !resolved_control_image) generate_hint = "Add a control image to continue"
+    if (needs_source && !inputs.source_image_url) generate_hint = "Add a source image to continue"
+    else if (selected_mode === "inpaint" && !inputs.mask_image_url) {
+        generate_hint = "Paint over the area you want to change"
+    } else if (inputs.use_controlnet && !resolved_control_image_url) {
+        generate_hint = "Add a control image to continue"
+    }
 
+    return (
+        <div className="flex flex-col gap-2">
+            {status.is_generating ? (
+                <div className="flex gap-2 w-full">
+                    <div className="flex-1 h-12 rounded-2xl bg-ui-fill-active text-ui-label-secondary flex items-center justify-center gap-2">
+                        <RefreshCw width={16} height={16} className="animate-spin" />
+                        <Text variant="body" weight="medium" tone="inherit">
+                            {status.progress?.active
+                                ? `Step ${status.progress.step}/${status.progress.total_steps}`
+                                : "Generating..."}
+                        </Text>
+                    </div>
+                    <Button
+                        variant="secondary"
+                        size="auto"
+                        shape="none"
+                        className="h-12 px-5 rounded-2xl text-sm font-medium shrink-0"
+                        onClick={() => generation_controller.cancel_generation()}
+                        title="Cancel current generation"
+                    >
+                        Cancel
+                    </Button>
+                </div>
+            ) : (
+                <Button
+                    variant="primary"
+                    size="auto"
+                    shape="none"
+                    className="w-full h-12 rounded-2xl text-sm font-semibold"
+                    onClick={() => generation_controller.generate()}
+                    disabled={!can_generate}
+                >
+                    <span className="flex items-center gap-2">
+                        <WandSparkles width={18} height={18} />
+                        Generate
+                    </span>
+                </Button>
+            )}
+            {generate_hint && !status.is_generating && (
+                <Text as="p" variant="caption" tone="tertiary" align="center">
+                    {generate_hint}
+                </Text>
+            )}
+            {status.error && (
+                <Text
+                    as="p"
+                    variant="caption"
+                    className="p-3 rounded-xl leading-relaxed bg-ui-fill-subtle border border-ui-border-hover wrap-break-word"
+                >
+                    {status.error}
+                </Text>
+            )}
+        </div>
+    )
+}
+
+function StrengthSection() {
+    const mode = useController(generation_controller, {
+        events: ["inputs_change"],
+        selector: select_mode
+    })
+    const system_info = useController(model_controller, {
+        events: ["change"],
+        selector: select_system_info
+    })
+    const img2img_strength = useController(generation_controller, {
+        events: ["params_change"],
+        selector: select_img2img_strength
+    })
+    const inpaint_strength = useController(generation_controller, {
+        events: ["params_change"],
+        selector: select_inpaint_strength
+    })
+
+    const { selected_mode } = resolve_workspace_modes(system_info, mode)
+    if (selected_mode === "txt2img") return null
+
+    return (
+        <Section title="Strength">
+            <ParamSlider
+                label={selected_mode === "inpaint" ? "Inpaint strength" : "Denoising strength"}
+                value={selected_mode === "inpaint" ? inpaint_strength : img2img_strength}
+                min={0.05}
+                max={1}
+                step={0.05}
+                on_change={(value) =>
+                    generation_controller.set_params(
+                        selected_mode === "inpaint" ? { inpaint_strength: value } : { img2img_strength: value }
+                    )
+                }
+            />
+            <Text as="p" variant="caption" tone="tertiary">
+                Lower keeps more of the source. The source aspect is kept, and these dimensions set the pixel budget.
+            </Text>
+        </Section>
+    )
+}
+
+function SizeSection() {
+    const width = useController(generation_controller, {
+        events: ["params_change"],
+        selector: select_width
+    })
+    const height = useController(generation_controller, {
+        events: ["params_change"],
+        selector: select_height
+    })
+
+    return (
+        <Section title="Size">
+            <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
+                {SIZE_PRESETS.map((item) => {
+                    const active = width === item.width && height === item.height
+                    return (
+                        <Button
+                            key={item.label}
+                            variant={active ? "primary" : "secondary"}
+                            size="xs"
+                            shape="rounded"
+                            aria-pressed={active}
+                            onClick={() =>
+                                generation_controller.set_params({
+                                    width: item.width,
+                                    height: item.height
+                                })
+                            }
+                            title={`${item.width} × ${item.height}`}
+                            className="h-9 font-mono"
+                        >
+                            {item.label}
+                        </Button>
+                    )
+                })}
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+                <DimensionInput
+                    label="Width"
+                    value={width}
+                    on_commit={(next_width) => generation_controller.set_params({ width: next_width })}
+                />
+                <DimensionInput
+                    label="Height"
+                    value={height}
+                    on_commit={(next_height) => generation_controller.set_params({ height: next_height })}
+                />
+            </div>
+        </Section>
+    )
+}
+
+function SamplingSection() {
+    const steps = useController(generation_controller, {
+        events: ["params_change"],
+        selector: select_steps
+    })
+    const guidance = useController(generation_controller, {
+        events: ["params_change"],
+        selector: select_guidance
+    })
+    const image_count = useController(generation_controller, {
+        events: ["params_change"],
+        selector: select_image_count
+    })
+    const clip_skip = useController(generation_controller, {
+        events: ["params_change"],
+        selector: select_clip_skip
+    })
+    const scheduler = useController(generation_controller, {
+        events: ["params_change"],
+        selector: select_scheduler
+    })
+    const seed = useController(generation_controller, {
+        events: ["params_change"],
+        selector: select_seed
+    })
+    const system_info = useController(model_controller, {
+        events: ["change"],
+        selector: select_system_info
+    })
+
+    const supports_clip_skip = system_info?.accepts_clip_skip !== false
+    const schedulers = system_info?.schedulers ?? []
+
+    return (
+        <Section title="Sampling">
+            <ParamSlider
+                label="Steps"
+                value={steps}
+                min={1}
+                max={50}
+                step={1}
+                on_change={(value) => generation_controller.set_params({ steps: value })}
+            />
+            <ParamSlider
+                label="Guidance scale"
+                value={guidance}
+                min={0}
+                max={15}
+                step={0.5}
+                on_change={(value) => generation_controller.set_params({ guidance: value })}
+            />
+            <ParamSlider
+                label="Images"
+                value={image_count}
+                min={1}
+                max={10}
+                step={1}
+                on_change={(value) => generation_controller.set_params({ image_count: value })}
+            />
+            {supports_clip_skip && (
+                <ParamSlider
+                    label="CLIP skip"
+                    value={clip_skip}
+                    min={0}
+                    max={10}
+                    step={1}
+                    on_change={(value) => generation_controller.set_params({ clip_skip: value })}
+                />
+            )}
+            {schedulers.length > 0 && (
+                <div className="flex flex-col gap-1.5">
+                    <Text variant="body">Scheduler</Text>
+                    <Select
+                        aria_label="Scheduler"
+                        align="left"
+                        className="w-full"
+                        trigger_class_name="w-full min-w-0 h-10 px-3 text-sm"
+                        value={schedulers.includes(scheduler) ? scheduler : schedulers[0]}
+                        on_change={(next_scheduler) => generation_controller.set_params({ scheduler: next_scheduler })}
+                        indicator={<ChevronDown width={14} height={14} className="text-ui-label-secondary" />}
+                        selected_indicator={<Check width={14} height={14} />}
+                        options={schedulers.map((name) => ({ value: name, label: name }))}
+                    />
+                </div>
+            )}
+            <div className="flex flex-col gap-1.5">
+                <Text variant="body">Seed</Text>
+                <div className="flex gap-2">
+                    <input
+                        type="number"
+                        value={seed ?? ""}
+                        placeholder="Random"
+                        onChange={(e) =>
+                            generation_controller.set_params({
+                                seed: e.target.value ? Number(e.target.value) : null
+                            })
+                        }
+                        className={`${FIELD_CLASS} flex-1 h-10 px-3 text-sm font-mono`}
+                    />
+                    <Button
+                        variant="secondary"
+                        size="sm"
+                        className="h-10 px-3.5 font-medium"
+                        onClick={() =>
+                            generation_controller.set_params({
+                                seed: Math.floor(Math.random() * 2147483646) + 1
+                            })
+                        }
+                    >
+                        Pick
+                    </Button>
+                    <Button
+                        variant="secondary"
+                        size="sm"
+                        className="h-10 px-3.5 font-medium"
+                        onClick={() => generation_controller.set_params({ seed: null })}
+                        disabled={seed === null}
+                    >
+                        Random
+                    </Button>
+                </div>
+            </div>
+        </Section>
+    )
+}
+
+export function WorkspaceView() {
     return (
         <div className="w-full max-w-7xl mx-auto px-4 md:px-6 pt-4 md:pt-6 pb-32">
             <div className="grid grid-cols-1 md:grid-cols-[minmax(340px,420px)_minmax(0,1fr)] gap-6 md:gap-8 items-start">
@@ -194,400 +709,12 @@ export function WorkspaceView() {
                 </div>
 
                 <div className="min-w-0 flex flex-col gap-6">
-                    <div
-                        className={`grid p-1.5 rounded-full bg-ui-fill-subtle gap-1 ${
-                            visible_modes.length <= 1
-                                ? "grid-cols-1"
-                                : visible_modes.length === 2
-                                  ? "grid-cols-2"
-                                  : "grid-cols-3"
-                        }`}
-                    >
-                        {visible_modes.map((item) => (
-                            <Button
-                                key={item.id}
-                                variant="unstyled"
-                                shape="pill"
-                                aria-pressed={selected_mode === item.id}
-                                onClick={() => handle_mode_change(item.id)}
-                                className={`h-9 text-xs sm:text-sm font-medium ${
-                                    selected_mode === item.id
-                                        ? "bg-ui-surface-elevated text-ui-label-strong shadow-sm"
-                                        : "text-ui-label-secondary hover:text-ui-label-strong"
-                                }`}
-                            >
-                                {item.label}
-                            </Button>
-                        ))}
-                    </div>
-
-                    {needs_source && (
-                        <Section title={selected_mode === "inpaint" ? "Source image and mask" : "Source image"}>
-                            <ImageSourceInput image={source_image} on_change={handle_source_change}>
-                                {source_image &&
-                                    (selected_mode === "inpaint" ? (
-                                        <MaskPainter
-                                            key={source_image}
-                                            image_src={source_image}
-                                            on_mask_change={set_mask_image}
-                                        />
-                                    ) : (
-                                        <img
-                                            src={source_image}
-                                            alt="Source"
-                                            className="max-w-full max-h-[40vh] rounded-xl object-contain"
-                                        />
-                                    ))}
-                            </ImageSourceInput>
-                        </Section>
-                    )}
-
-                    <Section title="ControlNet">
-                        {!supports_controlnet ? (
-                            <Text as="p" variant="body" tone="secondary">
-                                ControlNet is not available for this model.
-                            </Text>
-                        ) : (
-                            <>
-                                <Button
-                                    variant={use_controlnet ? "primary" : "secondary"}
-                                    size="auto"
-                                    shape="pill"
-                                    aria-pressed={use_controlnet}
-                                    onClick={() => {
-                                        set_use_controlnet((prev) => !prev)
-                                        set_control_preview(null)
-                                    }}
-                                    className="h-10 px-4 text-sm font-medium"
-                                >
-                                    {use_controlnet ? "Control image on" : "Control image off"}
-                                </Button>
-                                {use_controlnet && (
-                                    <>
-                                        <ImageSourceInput
-                                            image={control_image}
-                                            on_change={(image) => {
-                                                set_control_image(image)
-                                                set_control_preview(null)
-                                            }}
-                                        >
-                                            {control_image && (
-                                                <img
-                                                    src={control_image}
-                                                    alt="Control"
-                                                    className="max-w-full max-h-[30vh] rounded-xl object-contain"
-                                                />
-                                            )}
-                                        </ImageSourceInput>
-                                        <Text as="p" variant="caption" tone="tertiary">
-                                            {needs_source
-                                                ? "Empty uses the source image. The server turns it into a Canny edge map."
-                                                : "The server turns this image into a Canny edge map."}
-                                        </Text>
-                                        <ParamSlider
-                                            label="Control scale"
-                                            value={state.controlnet_scale}
-                                            min={0}
-                                            max={1}
-                                            step={0.05}
-                                            on_change={(value) =>
-                                                generation_controller.set_params({ controlnet_scale: value })
-                                            }
-                                        />
-                                        <div className="grid grid-cols-2 gap-3">
-                                            <ParamSlider
-                                                label="Low threshold"
-                                                value={state.canny_low}
-                                                min={0}
-                                                max={255}
-                                                step={5}
-                                                on_change={(value) =>
-                                                    generation_controller.set_params({ canny_low: value })
-                                                }
-                                            />
-                                            <ParamSlider
-                                                label="High threshold"
-                                                value={state.canny_high}
-                                                min={0}
-                                                max={255}
-                                                step={5}
-                                                on_change={(value) =>
-                                                    generation_controller.set_params({ canny_high: value })
-                                                }
-                                            />
-                                        </div>
-                                        <Button
-                                            variant="secondary"
-                                            size="auto"
-                                            className="h-10 px-4 text-sm font-medium"
-                                            onClick={handle_preview}
-                                            disabled={!resolved_control_image || is_previewing}
-                                        >
-                                            {is_previewing ? "Rendering preview" : "Preview edges"}
-                                        </Button>
-                                        {preview_error && (
-                                            <Text as="p" variant="caption" className="wrap-break-word">
-                                                {preview_error}
-                                            </Text>
-                                        )}
-                                        {control_preview && (
-                                            <div className="flex justify-center p-3 rounded-2xl bg-ui-fill-subtle">
-                                                <img
-                                                    src={control_preview}
-                                                    alt="Canny preview"
-                                                    className="max-w-full max-h-[30vh] rounded-xl object-contain"
-                                                />
-                                            </div>
-                                        )}
-                                    </>
-                                )}
-                            </>
-                        )}
-                    </Section>
-
-                    {model_state.system_info?.ip_adapter && (
-                        <Section title="IP-Adapter image">
-                            <ImageSourceInput image={ip_adapter_image} on_change={set_ip_adapter_image}>
-                                {ip_adapter_image && (
-                                    <img
-                                        src={ip_adapter_image}
-                                        alt="IP-Adapter reference"
-                                        className="max-w-full max-h-[30vh] rounded-xl object-contain"
-                                    />
-                                )}
-                            </ImageSourceInput>
-                        </Section>
-                    )}
-
-                    <Section title="Prompt">
-                        <textarea
-                            value={state.prompt}
-                            onChange={(e) => generation_controller.set_params({ prompt: e.target.value })}
-                            placeholder={
-                                selected_mode === "inpaint"
-                                    ? "Describe what should appear in the painted area"
-                                    : "Describe the image you want"
-                            }
-                            rows={4}
-                            className={`${FIELD_CLASS} p-3.5 text-sm leading-relaxed resize-y`}
-                        />
-                        {supports_negative_prompt && (
-                            <textarea
-                                value={state.negative_prompt}
-                                onChange={(e) => generation_controller.set_params({ negative_prompt: e.target.value })}
-                                placeholder="Negative prompt"
-                                rows={2}
-                                className={`${FIELD_CLASS} p-3 text-xs leading-relaxed text-ui-label-secondary resize-y`}
-                            />
-                        )}
-                    </Section>
-
-                    <div className="flex flex-col gap-2">
-                        {state.is_generating ? (
-                            <div className="flex gap-2 w-full">
-                                <div className="flex-1 h-12 rounded-2xl bg-ui-fill-active text-ui-label-secondary flex items-center justify-center gap-2">
-                                    <RefreshCw width={16} height={16} className="animate-spin" />
-                                    <Text variant="body" weight="medium" tone="inherit">
-                                        {state.progress?.active
-                                            ? `Step ${state.progress.step}/${state.progress.total_steps}`
-                                            : "Generating..."}
-                                    </Text>
-                                </div>
-                                <Button
-                                    variant="secondary"
-                                    size="auto"
-                                    shape="none"
-                                    className="h-12 px-5 rounded-2xl text-sm font-medium shrink-0"
-                                    onClick={() => generation_controller.cancel_generation()}
-                                    title="Cancel current generation"
-                                >
-                                    Cancel
-                                </Button>
-                            </div>
-                        ) : (
-                            <Button
-                                variant="primary"
-                                size="auto"
-                                shape="none"
-                                className="w-full h-12 rounded-2xl text-sm font-semibold"
-                                onClick={handle_generate}
-                                disabled={!can_generate}
-                            >
-                                <span className="flex items-center gap-2">
-                                    <WandSparkles width={18} height={18} />
-                                    Generate
-                                </span>
-                            </Button>
-                        )}
-                        {generate_hint && !state.is_generating && (
-                            <Text as="p" variant="caption" tone="tertiary" align="center">
-                                {generate_hint}
-                            </Text>
-                        )}
-                        {state.error && (
-                            <Text
-                                as="p"
-                                variant="caption"
-                                className="p-3 rounded-xl leading-relaxed bg-ui-fill-subtle border border-ui-border-hover wrap-break-word"
-                            >
-                                {state.error}
-                            </Text>
-                        )}
-                    </div>
-
-                    {selected_mode !== "txt2img" && (
-                        <Section title="Strength">
-                            <ParamSlider
-                                label={selected_mode === "inpaint" ? "Inpaint strength" : "Denoising strength"}
-                                value={selected_mode === "inpaint" ? state.inpaint_strength : state.img2img_strength}
-                                min={0.05}
-                                max={1}
-                                step={0.05}
-                                on_change={(value) =>
-                                    generation_controller.set_params(
-                                        selected_mode === "inpaint"
-                                            ? { inpaint_strength: value }
-                                            : { img2img_strength: value }
-                                    )
-                                }
-                            />
-                            <Text as="p" variant="caption" tone="tertiary">
-                                Lower keeps more of the source. The source aspect is kept, and these dimensions set the
-                                pixel budget.
-                            </Text>
-                        </Section>
-                    )}
-
-                    <Section title="Size">
-                        <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
-                            {SIZE_PRESETS.map((item) => {
-                                const active = state.width === item.width && state.height === item.height
-                                return (
-                                    <Button
-                                        key={item.label}
-                                        variant={active ? "primary" : "secondary"}
-                                        size="xs"
-                                        shape="rounded"
-                                        aria-pressed={active}
-                                        onClick={() =>
-                                            generation_controller.set_params({
-                                                width: item.width,
-                                                height: item.height
-                                            })
-                                        }
-                                        title={`${item.width} × ${item.height}`}
-                                        className="h-9 font-mono"
-                                    >
-                                        {item.label}
-                                    </Button>
-                                )
-                            })}
-                        </div>
-                        <div className="grid grid-cols-2 gap-2">
-                            <DimensionInput
-                                label="Width"
-                                value={state.width}
-                                on_commit={(width) => generation_controller.set_params({ width })}
-                            />
-                            <DimensionInput
-                                label="Height"
-                                value={state.height}
-                                on_commit={(height) => generation_controller.set_params({ height })}
-                            />
-                        </div>
-                    </Section>
-
-                    <Section title="Sampling">
-                        <ParamSlider
-                            label="Steps"
-                            value={state.steps}
-                            min={1}
-                            max={50}
-                            step={1}
-                            on_change={(value) => generation_controller.set_params({ steps: value })}
-                        />
-                        <ParamSlider
-                            label="Guidance scale"
-                            value={state.guidance}
-                            min={0}
-                            max={15}
-                            step={0.5}
-                            on_change={(value) => generation_controller.set_params({ guidance: value })}
-                        />
-                        <ParamSlider
-                            label="Images"
-                            value={state.image_count}
-                            min={1}
-                            max={10}
-                            step={1}
-                            on_change={(value) => generation_controller.set_params({ image_count: value })}
-                        />
-                        {supports_clip_skip && (
-                            <ParamSlider
-                                label="CLIP skip"
-                                value={state.clip_skip}
-                                min={0}
-                                max={10}
-                                step={1}
-                                on_change={(value) => generation_controller.set_params({ clip_skip: value })}
-                            />
-                        )}
-                        {schedulers.length > 0 && (
-                            <div className="flex flex-col gap-1.5">
-                                <Text variant="body">Scheduler</Text>
-                                <Select
-                                    aria_label="Scheduler"
-                                    align="left"
-                                    className="w-full"
-                                    trigger_class_name="w-full min-w-0 h-10 px-3 text-sm"
-                                    value={schedulers.includes(state.scheduler) ? state.scheduler : schedulers[0]}
-                                    on_change={(scheduler) => generation_controller.set_params({ scheduler })}
-                                    indicator={
-                                        <ChevronDown width={14} height={14} className="text-ui-label-secondary" />
-                                    }
-                                    selected_indicator={<Check width={14} height={14} />}
-                                    options={schedulers.map((name) => ({ value: name, label: name }))}
-                                />
-                            </div>
-                        )}
-                        <div className="flex flex-col gap-1.5">
-                            <Text variant="body">Seed</Text>
-                            <div className="flex gap-2">
-                                <input
-                                    type="number"
-                                    value={state.seed ?? ""}
-                                    placeholder="Random"
-                                    onChange={(e) =>
-                                        generation_controller.set_params({
-                                            seed: e.target.value ? Number(e.target.value) : null
-                                        })
-                                    }
-                                    className={`${FIELD_CLASS} flex-1 h-10 px-3 text-sm font-mono`}
-                                />
-                                <Button
-                                    variant="secondary"
-                                    size="sm"
-                                    className="h-10 px-3.5 font-medium"
-                                    onClick={() =>
-                                        generation_controller.set_params({
-                                            seed: Math.floor(Math.random() * 2147483646) + 1
-                                        })
-                                    }
-                                >
-                                    Pick
-                                </Button>
-                                <Button
-                                    variant="secondary"
-                                    size="sm"
-                                    className="h-10 px-3.5 font-medium"
-                                    onClick={() => generation_controller.set_params({ seed: null })}
-                                    disabled={state.seed === null}
-                                >
-                                    Random
-                                </Button>
-                            </div>
-                        </div>
-                    </Section>
+                    <WorkspaceInputsSection />
+                    <WorkspacePromptSection />
+                    <WorkspaceGenerateSection />
+                    <StrengthSection />
+                    <SizeSection />
+                    <SamplingSection />
                 </div>
             </div>
         </div>

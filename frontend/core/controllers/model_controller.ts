@@ -170,11 +170,6 @@ export class ModelController extends BaseController<ModelState> {
         }
     }
 
-    public async preview_canny(image: string, canny_low: number, canny_high: number): Promise<string> {
-        const res = await ApiClient.preview_canny(this.api_url, image, canny_low, canny_high)
-        return res.image_base64
-    }
-
     public async delete_lora(lora_name: string): Promise<void> {
         this.commit({ lora_error: null })
         try {
