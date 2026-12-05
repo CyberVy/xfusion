@@ -1,7 +1,7 @@
 [package]
 name = "app"
 version = "0.1.0"
-description = "A cross-platform application built with Nextkit"
+description = "Generative AI platform for assembling open-source diffusion models (Stable Diffusion, FLUX)"
 authors = ["you"]
 license = ""
 repository = ""

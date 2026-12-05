@@ -4,7 +4,7 @@ A decoupled, high-performance generative AI platform specializing in assembling 
 
 Designed with a modern **Client-Server Decoupled Architecture**:
 
-- **Frontend / Client**: A cross-platform Web / Desktop client built with **Nextkit** (React 19, Vite, Tailwind CSS 4, Tauri 2.0). Can be deployed as a static Single Page Application (SPA) directly to any CDN (Cloudflare Pages, Vercel, AWS S3) or run as a native desktop/mobile app.
+- **Frontend / Client**: A cross-platform Web / Desktop client built with **Prisme** (React 19, Vite, Tailwind CSS 4, Tauri 2.0). Can be deployed as a static Single Page Application (SPA) directly to any CDN (Cloudflare Pages, Vercel, AWS S3) or run as a native desktop/mobile app.
 - **Backend / Inference Server**: A stateless **FastAPI** inference server executing in-memory image generation without consuming server-side storage. Supports multi-GPU distribution and dynamic adapter loading.
 
 ---
@@ -13,7 +13,7 @@ Designed with a modern **Client-Server Decoupled Architecture**:
 
 ```text
 xfusion/
-├── frontend/             # Frontend Client (React 19 + Nextkit blocks & components)
+├── frontend/             # Frontend Client (React 19 + Prisme blocks & components)
 │   ├── app/              # Entry points (SPA & native Tauri shell), global styles
 │   ├── blocks/           # Domain UI blocks (Workspace, Model Manager, Gallery, Result Panel)
 │   ├── components/       # Atomic primitives, animation containers & composite modals
@@ -117,7 +117,7 @@ Once running:
 
 ---
 
-### 2. Frontend (Nextkit Client)
+### 2. Frontend (Prisme Client)
 
 #### Requirements
 

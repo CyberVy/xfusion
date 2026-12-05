@@ -2,7 +2,7 @@
     "name": "xfusion",
     "version": "0.1.0",
     "private": true,
-    "description": "A cross-platform application built with Nextkit",
+    "description": "Generative AI platform for assembling open-source diffusion models (Stable Diffusion, FLUX)",
     "type": "module",
     "scripts": {
         "tauri": "cargo tauri",

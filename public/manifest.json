@@ -41,5 +41,5 @@
       "purpose": "any"
     }
   ],
-  "description": "A cross-platform application built with Nextkit"
+  "description": "Generative AI platform for assembling open-source diffusion models (Stable Diffusion, FLUX)"
 }
