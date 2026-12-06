@@ -648,7 +648,7 @@ function SamplingSection() {
                     <Text variant="body">Scheduler</Text>
                     <Select
                         aria_label="Scheduler"
-                        align="left"
+                        position="bottom-left"
                         className="w-full"
                         trigger_class_name="w-full min-w-0 h-10 px-3 text-sm"
                         value={schedulers.includes(scheduler) ? scheduler : schedulers[0]}

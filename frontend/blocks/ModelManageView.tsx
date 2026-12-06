@@ -298,7 +298,7 @@ export function ModelManageView() {
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                     <Select
                         aria_label="Model version hint"
-                        align="left"
+                        position="bottom-left"
                         className="w-full"
                         trigger_class_name="w-full min-w-0 h-10 px-3"
                         value={model_version}
@@ -310,7 +310,7 @@ export function ModelManageView() {
 
                     <Select
                         aria_label="Compute and weight dtype"
-                        align="left"
+                        position="bottom-left"
                         className="w-full"
                         trigger_class_name="w-full min-w-0 h-10 px-3"
                         value={dtype}
@@ -322,7 +322,6 @@ export function ModelManageView() {
 
                     <Select
                         aria_label="VRAM offload mode"
-                        align="right"
                         className="w-full"
                         trigger_class_name="w-full min-w-0 h-10 px-3"
                         value={memory}
@@ -336,7 +335,7 @@ export function ModelManageView() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     <Select
                         aria_label="Backbone precision"
-                        align="left"
+                        position="bottom-left"
                         className="w-full"
                         trigger_class_name="w-full min-w-0 h-10 px-3"
                         value={backbone}
@@ -348,7 +347,6 @@ export function ModelManageView() {
 
                     <Select
                         aria_label="Text encoder precision"
-                        align="right"
                         className="w-full"
                         trigger_class_name="w-full min-w-0 h-10 px-3"
                         value={text_encoder}
