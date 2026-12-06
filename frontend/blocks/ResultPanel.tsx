@@ -88,12 +88,14 @@ function SelectedResultStage() {
                                         key: "reuse",
                                         label: "Reuse parameters",
                                         icon: <WandSparkles width={16} height={16} />,
+                                        native_icon: "wand.and.stars",
                                         on_click: () => generation_controller.reuse_settings(selected)
                                     },
                                     {
                                         key: "copy_prompt",
                                         label: "Copy prompt",
                                         icon: <Copy width={16} height={16} />,
+                                        native_icon: "doc.on.doc",
                                         disabled: !selected.prompt,
                                         on_click: () => {
                                             if (selected.prompt) {
@@ -105,18 +107,21 @@ function SelectedResultStage() {
                                         key: "copy_image",
                                         label: "Copy image",
                                         icon: <Image width={16} height={16} />,
+                                        native_icon: "photo",
                                         on_click: () => copy_image_to_clipboard(selected.image_url)
                                     },
                                     {
                                         key: "download",
                                         label: "Download",
                                         icon: <Download width={16} height={16} />,
+                                        native_icon: "arrow.down.to.line",
                                         on_click: () => download_image_file(selected)
                                     },
                                     {
                                         key: "delete",
                                         label: "Delete from history",
                                         icon: <Trash2 width={16} height={16} />,
+                                        native_icon: "trash",
                                         tone: "destructive",
                                         on_click: () => generation_controller.delete_image(selected.id)
                                     }
@@ -208,18 +213,21 @@ function RecentResultsStrip() {
                                     key: "select",
                                     label: "Select image",
                                     icon: <Image width={16} height={16} />,
+                                    native_icon: "photo",
                                     on_click: () => generation_controller.select_image(item)
                                 },
                                 {
                                     key: "reuse",
                                     label: "Reuse parameters",
                                     icon: <WandSparkles width={16} height={16} />,
+                                    native_icon: "wand.and.stars",
                                     on_click: () => generation_controller.reuse_settings(item)
                                 },
                                 {
                                     key: "copy_prompt",
                                     label: "Copy prompt",
                                     icon: <Copy width={16} height={16} />,
+                                    native_icon: "doc.on.doc",
                                     disabled: !item.prompt,
                                     on_click: () => {
                                         if (item.prompt) {
@@ -231,12 +239,14 @@ function RecentResultsStrip() {
                                     key: "download",
                                     label: "Download",
                                     icon: <Download width={16} height={16} />,
+                                    native_icon: "arrow.down.to.line",
                                     on_click: () => download_image_file(item)
                                 },
                                 {
                                     key: "delete",
                                     label: "Delete",
                                     icon: <Trash2 width={16} height={16} />,
+                                    native_icon: "trash",
                                     tone: "destructive",
                                     on_click: () => generation_controller.delete_image(item.id)
                                 }

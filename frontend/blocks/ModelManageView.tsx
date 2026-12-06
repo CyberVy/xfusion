@@ -87,6 +87,7 @@ function LoraAdapterRow({ name, weight }: { name: string; weight: number }) {
                             key: "set_full",
                             label: "Set weight to 1.0",
                             icon: <RefreshCw width={16} height={16} />,
+                            native_icon: "arrow.clockwise",
                             on_click: () => {
                                 model_controller.set_lora_strength(name, 1.0)
                                 set_strength(1.0)
@@ -96,6 +97,7 @@ function LoraAdapterRow({ name, weight }: { name: string; weight: number }) {
                             key: "set_half",
                             label: "Set weight to 0.5",
                             icon: <RefreshCw width={16} height={16} />,
+                            native_icon: "arrow.clockwise",
                             on_click: () => {
                                 model_controller.set_lora_strength(name, 0.5)
                                 set_strength(0.5)
@@ -105,12 +107,14 @@ function LoraAdapterRow({ name, weight }: { name: string; weight: number }) {
                             key: "copy_name",
                             label: "Copy adapter name",
                             icon: <Copy width={16} height={16} />,
+                            native_icon: "doc.on.doc",
                             on_click: () => navigator.clipboard?.writeText(name)
                         },
                         {
                             key: "delete",
                             label: "Remove adapter",
                             icon: <Trash2 width={16} height={16} />,
+                            native_icon: "trash",
                             tone: "destructive",
                             on_click: () => model_controller.delete_lora(name)
                         }
@@ -225,6 +229,7 @@ export function ModelManageView() {
                                               key: "copy_model_name",
                                               label: "Copy model repo/path",
                                               icon: <Copy width={16} height={16} />,
+                                              native_icon: "doc.on.doc",
                                               on_click: () =>
                                                   navigator.clipboard?.writeText(state.system_info?.current_model || "")
                                           },
@@ -232,6 +237,7 @@ export function ModelManageView() {
                                               key: "paste_to_input",
                                               label: "Fill into model input",
                                               icon: <WandSparkles width={16} height={16} />,
+                                              native_icon: "wand.and.stars",
                                               on_click: () => set_model_url(state.system_info?.current_model || "")
                                           }
                                       ]

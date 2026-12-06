@@ -50,18 +50,21 @@ function GalleryArtworkCard({ item, on_inspect, on_reuse_prompt, on_delete }: Ga
                             key: "inspect",
                             label: "View details",
                             icon: <Eye width={16} height={16} />,
+                            native_icon: "eye",
                             on_click: () => on_inspect(item)
                         },
                         {
                             key: "reuse",
                             label: "Reuse parameters",
                             icon: <WandSparkles width={16} height={16} />,
+                            native_icon: "wand.and.stars",
                             on_click: () => on_reuse_prompt(item)
                         },
                         {
                             key: "copy_prompt",
                             label: "Copy prompt",
                             icon: <Copy width={16} height={16} />,
+                            native_icon: "doc.on.doc",
                             disabled: !item.prompt,
                             on_click: () => copy_prompt_to_clipboard(item.prompt)
                         },
@@ -69,12 +72,14 @@ function GalleryArtworkCard({ item, on_inspect, on_reuse_prompt, on_delete }: Ga
                             key: "download",
                             label: "Download",
                             icon: <Download width={16} height={16} />,
+                            native_icon: "arrow.down.to.line",
                             on_click: () => download_artwork(item)
                         },
                         {
                             key: "delete",
                             label: "Delete artwork",
                             icon: <Trash2 width={16} height={16} />,
+                            native_icon: "trash",
                             tone: "destructive",
                             on_click: () => on_delete(item.id)
                         }
