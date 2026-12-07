@@ -74,21 +74,18 @@ export function ImageSourceInput({ image_url, on_change, children }: ImageSource
                                         key: "replace",
                                         label: "Replace image",
                                         icon: <Image width={16} height={16} />,
-                                        native_icon: "photo",
                                         on_click: open_file_picker
                                     },
                                     {
                                         key: "paste",
                                         label: "Paste from clipboard",
                                         icon: <Copy width={16} height={16} />,
-                                        native_icon: "doc.on.doc",
                                         on_click: paste_from_clipboard
                                     },
                                     {
                                         key: "remove",
                                         label: "Remove image",
                                         icon: <Trash2 width={16} height={16} />,
-                                        native_icon: "trash",
                                         tone: "destructive",
                                         on_click: () => on_change(null)
                                     }
