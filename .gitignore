@@ -21,3 +21,6 @@ draft/
 # Server daemon runtime files
 .server.pid
 .server.log
+
+# agent plans
+/.agent
