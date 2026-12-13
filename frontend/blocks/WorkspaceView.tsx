@@ -3,7 +3,7 @@
 import { Check, ChevronDown, RefreshCw, WandSparkles } from "lucide-react"
 import { useState } from "react"
 import type { ReactNode } from "react"
-import { Button, SectionHeader, Select, Text } from "@/components"
+import { Button, Range, SectionHeader, Select, Text, TextField } from "@/components"
 import { useController } from "@/components/hooks"
 import { generation_controller, model_controller } from "@/core/controllers"
 import type { GenerationTaskType, SystemInfo } from "@/core/api"
@@ -131,15 +131,7 @@ function ParamSlider({ label, value, min, max, step, on_change }: ParamSliderPro
                     {value}
                 </Text>
             </span>
-            <input
-                type="range"
-                min={min}
-                max={max}
-                step={step}
-                value={value}
-                onChange={(e) => on_change(Number(e.target.value))}
-                className="w-full accent-ui-fill-solid cursor-pointer"
-            />
+            <Range min={min} max={max} step={step} value={value} on_change={on_change} />
         </label>
     )
 }
@@ -662,16 +654,19 @@ function SamplingSection() {
             <div className="flex flex-col gap-1.5">
                 <Text variant="body">Seed</Text>
                 <div className="flex gap-2">
-                    <input
+                    <TextField
                         type="number"
-                        value={seed ?? ""}
-                        placeholder="Random"
-                        onChange={(e) =>
+                        value={seed === null ? "" : String(seed)}
+                        on_change={(next_value) =>
                             generation_controller.set_params({
-                                seed: e.target.value ? Number(e.target.value) : null
+                                seed: next_value ? Number(next_value) : null
                             })
                         }
-                        className={`${FIELD_CLASS} flex-1 h-10 px-3 text-sm font-mono`}
+                        placeholder="Random"
+                        padded={false}
+                        input_padding_class_name="px-3"
+                        input_text_class_name="text-sm font-mono"
+                        className="flex-1 h-10 bg-ui-fill-subtle"
                     />
                     <Button
                         variant="secondary"

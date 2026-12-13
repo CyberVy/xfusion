@@ -3,7 +3,18 @@
 import { Box, RefreshCw, Trash2, Copy, WandSparkles, ChevronDown, Check, X } from "lucide-react"
 import { useState } from "react"
 import type { ReactNode } from "react"
-import { Badge, Button, ContextMenu, EmptyState, ListRow, SectionHeader, Select, Text, TextField } from "@/components"
+import {
+    Badge,
+    Button,
+    ContextMenu,
+    EmptyState,
+    ListRow,
+    Range,
+    SectionHeader,
+    Select,
+    Text,
+    TextField
+} from "@/components"
 import { model_controller } from "@/core/controllers"
 import { useController } from "@/components/hooks"
 
@@ -418,14 +429,13 @@ export function ModelManageView() {
                             <Text variant="caption" tone="secondary">
                                 Strength
                             </Text>
-                            <input
-                                type="range"
+                            <Range
                                 min={0}
                                 max={1}
                                 step={0.05}
                                 value={lora_strength}
-                                onChange={(e) => set_lora_strength(Number(e.target.value))}
-                                className="flex-1 min-w-0 accent-ui-fill-solid cursor-pointer"
+                                on_change={set_lora_strength}
+                                className="min-w-0 flex-1"
                             />
                             <Text variant="caption" mono align="right" className="w-8">
                                 {lora_strength}
@@ -571,14 +581,13 @@ export function ModelManageView() {
                                 <Text variant="caption" tone="secondary">
                                     Strength
                                 </Text>
-                                <input
-                                    type="range"
+                                <Range
                                     min={0}
                                     max={1}
                                     step={0.05}
                                     value={ip_strength}
-                                    onChange={(e) => set_ip_strength(Number(e.target.value))}
-                                    className="flex-1 accent-ui-fill-solid cursor-pointer"
+                                    on_change={set_ip_strength}
+                                    className="flex-1"
                                 />
                                 <Text variant="caption" mono align="right" className="w-8">
                                     {ip_strength}
