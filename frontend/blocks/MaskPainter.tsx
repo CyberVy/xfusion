@@ -31,6 +31,7 @@ export function MaskPainter({ image_url, on_mask_change }: MaskPainterProps) {
         ctx.lineWidth = brush_size * (canvas.width / canvas.getBoundingClientRect().width)
         ctx.lineCap = "round"
         ctx.lineJoin = "round"
+        // oxlint-disable-next-line local/no-raw-colors -- mask pixel data, not a UI color
         ctx.strokeStyle = "#ffffff"
         ctx.beginPath()
         ctx.moveTo(from.x, from.y)
