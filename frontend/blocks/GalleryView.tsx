@@ -170,7 +170,7 @@ export function GalleryView() {
     )
 
     return (
-        <div className="w-full max-w-6xl mx-auto px-4 py-6 pb-28">
+        <div className="w-full max-w-6xl mx-auto px-4 pt-[calc(1.5rem+var(--ui-top-clearance))] pb-28">
             <div className="flex items-center justify-between mb-6">
                 <div>
                     <Text as="h2" variant="title" weight="semibold">
