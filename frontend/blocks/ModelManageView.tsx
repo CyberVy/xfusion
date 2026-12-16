@@ -220,7 +220,7 @@ export function ModelManageView() {
     const ip_adapter = state.system_info?.ip_adapter
 
     return (
-        <div className="w-full max-w-2xl mx-auto px-4 md:px-6 pt-[calc(0.5rem+var(--ui-top-clearance))] pb-32">
+        <div className="w-full max-w-2xl mx-auto px-4 md:px-6 pt-3 pb-32">
             <Panel
                 title="Base model"
                 description="Hugging Face repo, local path, or download URL. Version can stay on Auto. Dtype, backbone, and text encoder precisions can be configured independently, including 4-bit NF4, FP8, and GGUF. MOSS-Image uses OpenMOSS-Team/MOSS-Image-SFT."

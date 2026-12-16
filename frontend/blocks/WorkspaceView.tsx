@@ -697,9 +697,9 @@ function SamplingSection() {
 
 export function WorkspaceView() {
     return (
-        <div className="w-full max-w-7xl mx-auto px-4 md:px-6 pt-[calc(1rem+var(--ui-top-clearance))] md:pt-[calc(1.5rem+var(--ui-top-clearance))] pb-32">
+        <div className="w-full max-w-7xl mx-auto px-4 md:px-6 pt-3 pb-32">
             <div className="grid grid-cols-1 md:grid-cols-[minmax(340px,420px)_minmax(0,1fr)] gap-6 md:gap-8 items-start">
-                <div className="min-w-0 md:order-last md:sticky md:top-[calc(1.5rem+var(--ui-safe-top)+var(--ui-top-clearance))]">
+                <div className="min-w-0 md:order-last md:sticky md:top-[calc(0.75rem+var(--ui-safe-top))]">
                     <ResultPanel />
                 </div>
 

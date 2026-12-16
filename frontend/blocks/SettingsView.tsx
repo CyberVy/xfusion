@@ -55,7 +55,7 @@ export function SettingsView() {
     }
 
     return (
-        <div className="w-full max-w-xl mx-auto px-4 md:px-6 pt-[calc(1.5rem+var(--ui-top-clearance))] pb-32">
+        <div className="w-full max-w-xl mx-auto px-4 md:px-6 pt-3 pb-32">
             <div className="pb-4 border-b border-ui-border">
                 <Text as="h2" variant="title" weight="semibold">
                     Settings
