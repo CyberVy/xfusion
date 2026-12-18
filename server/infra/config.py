@@ -32,7 +32,6 @@ if GPU_COUNT > 0:
     _warmup_cuda_linalg()
 
 XFUSION_COOKIE: Optional[str] = os.environ.get("XFUSION_COOKIE")
-XFUSION_PROXY: Optional[str] = os.environ.get("XFUSION_PROXY")
 
 HF_HUB_TOKEN: Optional[str] = os.environ.get("HF_HUB_TOKEN")
 CIVITAI_TOKEN: Optional[str] = os.environ.get("CIVITAI_TOKEN")
