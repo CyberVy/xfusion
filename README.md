@@ -9,36 +9,6 @@ Designed with a modern **Client-Server Decoupled Architecture**:
 
 ---
 
-## Architecture & Project Structure
-
-```text
-xfusion/
-├── frontend/             # Frontend Client (React 19 + Prisme blocks & components)
-│   ├── app/              # Entry points (SPA & native Tauri shell), global styles
-│   ├── blocks/           # Domain UI blocks (Workspace, Model Manager, Gallery, Result Panel)
-│   ├── components/       # Atomic primitives, animation containers & composite modals
-│   ├── core/             # Domain controllers (Settings, Model, Generation) & API client
-│   ├── infra/            # Browser platform adapters, storage (IndexedDB), Web IPC client
-│   └── sw/               # Service worker for offline static asset caching
-├── server/               # Python API Backend & Diffusion Engine
-│   ├── api/              # FastAPI app, route handlers, Pydantic schemas & lifecycle manager
-│   ├── engine/           # Unified pipeline engines (SD, FLUX), adapters, schedulers, prompt utils
-│   ├── models/           # Model architecture detection, loaders (SD, FLUX) & pipeline configs
-│   └── infra/            # Hardware/CUDA config, GPU memory management, image utils, model downloader
-├── scripts/              # Helper scripts & development toolchain
-│   ├── dev.sh            # Unified fullstack developer launcher (local / remote)
-│   ├── remote/           # Remote GPU synchronization, daemon manager & port forwarding
-│   └── platform/         # Native platform build, icon generation & app signing
-├── src-tauri/            # Tauri 2.0 cross-platform desktop/mobile integration
-├── public/               # Static assets & PWA manifest
-├── cli/                  # Frontend debug bridge & testing utilities
-├── package.json          # Frontend scripts, dependencies & build tasks
-├── pyproject.toml        # Backend Python dependencies & entrypoints (managed via uv)
-└── vite.config.ts        # Vite configuration & development server (Port: 8888)
-```
-
----
-
 ## Supported Models & Features
 
 - **Base Diffusion Models**:
@@ -106,10 +76,12 @@ Once running:
 | `BACKBONE`          | `"fp16"`                        | Startup backbone precision (`fp16`, `int4`, `int8`, `fp8`, `gguf`)                    |
 | `TEXT_ENCODER`      | `"default"`                     | Startup text encoder mode (`default`, `int4`, `int8`, `fp8`, `skip`)                  |
 | `MEMORY`            | `"gpu"`                         | Startup memory placement (`gpu`, `offload`, `sequential`)                             |
+| `DTYPE` | `"auto"` | Startup compute dtype (`auto`, `fp16`, `bf16`) |
 | `DELETE_FILE_AFTER_LOAD` | `false`                    | Delete downloaded single-file weights from disk after loading into memory             |
 | `DOWNLOAD_PATH`     | `/xfusion_models`               | Local directory for caching downloaded models and adapters                            |
 | `HF_HUB_TOKEN`      | `None`                          | Hugging Face token for downloading gated models                                       |
 | `CIVITAI_TOKEN`     | `None`                          | Civitai API key for downloading models and LoRAs                                      |
+| `XFUSION_COOKIE` | `None` | Cookie header sent with model download requests |
 | `NEED_PROXY`        | Auto                            | Force enable (`true`) or disable (`false`) proxy routing                              |
 | `PROXY_URL_PREFIX`  | `https://us2.xsolutiontech.com` | Proxy prefix for downloads                                                            |
 | `CORS_ORIGINS`      | `*`                             | Comma-separated list of allowed CORS origins                                          |
@@ -203,7 +175,6 @@ The frontend client communicates with the inference backend over HTTP with full 
 | `GET`  | `/api/v1/system/health`       | Service health status and whether a model is loaded                                                                                             |
 | `GET`  | `/api/v1/system/info`         | GPU status, loaded model & version, active LoRAs & toggle, available schedulers, ControlNet & IP-Adapter state, Python & OS info                |
 | `POST` | `/api/v1/models/load`         | Load or switch base model (`source`, `model_version`, `backbone`, `text_encoder`, `memory`, `delete_file_after_load`) |
-
 | `GET`  | `/api/v1/models/current`      | Retrieve currently active base model name and architecture version                                                                              |
 | `POST` | `/api/v1/lora/load`           | Load or update a LoRA adapter (`url`, `lora_name`, `strength`)                                                                                  |
 | `POST` | `/api/v1/lora/strength`       | Adjust the strength of an active LoRA without redownloading (`lora_name`, `strength`)                                                           |
@@ -218,9 +189,12 @@ The frontend client communicates with the inference backend over HTTP with full 
 | `POST` | `/api/v1/controlnet/preview`  | Render the Canny edge preview for a control image (`image`, `canny_low`, `canny_high`)                                                          |
 | `POST` | `/api/v1/scheduler/set`       | Switch sampler/scheduler on the active pipeline (`scheduler`, `pipeline_type`)                                                                  |
 | `GET`  | `/api/v1/generate/progress`   | Live step progress, total steps, and image indices while generation is running                                                                  |
+| `POST` | `/api/v1/generate/cancel` | Cancel the running generation |
 | `POST` | `/api/v1/generate/txt2img`    | Generate images from text prompt (`prompt`, `negative_prompt`, `guidance`, `steps`, `width`, `height`, `seed`, `image_count`, etc.) |
 | `POST` | `/api/v1/generate/img2img`    | Image-to-image synthesis (`image`, `prompt`, `strength`, etc.)                                                                                  |
 | `POST` | `/api/v1/generate/inpaint`    | Inpaint masked area of an image (`image`, `mask_image`, `prompt`, `strength`, etc.)                                                             |
+
+Each generation endpoint also has a `/stream` variant (e.g. `/api/v1/generate/txt2img/stream`) that streams results as server-sent events.
 
 Generation requests accept optional `control_image`, `control_scale`, `canny_low`, `canny_high`, and `reference_image`. Control images are processed to Canny maps on the server, and ControlNet is activated automatically when a control image is supplied. When multiple GPUs are detected, requested batches are distributed across them.
 
