@@ -10,7 +10,7 @@ resolve_remote_dir
 
 do_stop() {
     log_info "Stopping remote backend..."
-    rexec "
+    rexec exec "
         if [ -f '$REMOTE_PID_FILE' ]; then
             PID=\$(cat '$REMOTE_PID_FILE' 2>/dev/null || true)
             if [ -n \"\$PID\" ] && kill -0 \"\$PID\" 2>/dev/null; then
@@ -33,7 +33,7 @@ do_stop() {
 
 do_start() {
     # Check if already running and healthy
-    if rexec "test -f '$REMOTE_PID_FILE' && kill -0 \$(cat '$REMOTE_PID_FILE' 2>/dev/null) 2>/dev/null && curl -sf 'http://127.0.0.1:$BACKEND_PORT/api/v1/system/health' >/dev/null 2>&1"; then
+    if rexec exec "test -f '$REMOTE_PID_FILE' && kill -0 \$(cat '$REMOTE_PID_FILE' 2>/dev/null) 2>/dev/null && curl -sf 'http://127.0.0.1:$BACKEND_PORT/api/v1/system/health' >/dev/null 2>&1"; then
         log_success "Server already running and healthy (Port: $BACKEND_PORT)."
         return 0
     fi
@@ -42,21 +42,21 @@ do_start() {
     do_stop >/dev/null 2>&1 || true
 
     log_info "Starting remote backend on port $BACKEND_PORT..."
-    rexec "cd $REMOTE_DIR && mkdir -p \$(dirname '$REMOTE_LOG_FILE') && MALLOC_ARENA_MAX=2 PORT=$BACKEND_PORT HOST=0.0.0.0 PYTHONUNBUFFERED=1 nohup uv run python -m server > '$REMOTE_LOG_FILE' 2>&1 & echo \$! > '$REMOTE_PID_FILE'"
+    rexec exec "cd $REMOTE_DIR && mkdir -p \$(dirname '$REMOTE_LOG_FILE') && MALLOC_ARENA_MAX=2 PORT=$BACKEND_PORT HOST=0.0.0.0 PYTHONUNBUFFERED=1 nohup uv run python -m server > '$REMOTE_LOG_FILE' 2>&1 & echo \$! > '$REMOTE_PID_FILE'"
 
     log_info "Waiting for backend readiness (timeout: 60s)..."
     local ready=false
     for _ in $(seq 1 60); do
         # Check if process died prematurely
-        if ! rexec "test -f '$REMOTE_PID_FILE' && kill -0 \$(cat '$REMOTE_PID_FILE' 2>/dev/null) 2>/dev/null"; then
+        if ! rexec exec "test -f '$REMOTE_PID_FILE' && kill -0 \$(cat '$REMOTE_PID_FILE' 2>/dev/null) 2>/dev/null"; then
             log_error "Server process died unexpectedly. Recent logs:"
-            rexec "tail -n 30 '$REMOTE_LOG_FILE'" || true
-            rexec "rm -f '$REMOTE_PID_FILE'"
+            rexec exec "tail -n 30 '$REMOTE_LOG_FILE'" || true
+            rexec exec "rm -f '$REMOTE_PID_FILE'"
             exit 1
         fi
 
         # Check health endpoint
-        if rexec "curl -sf 'http://127.0.0.1:$BACKEND_PORT/api/v1/system/health' >/dev/null 2>&1"; then
+        if rexec exec "curl -sf 'http://127.0.0.1:$BACKEND_PORT/api/v1/system/health' >/dev/null 2>&1"; then
             ready=true
             break
         fi
@@ -67,13 +67,13 @@ do_start() {
         log_success "Server is healthy and listening on http://127.0.0.1:$BACKEND_PORT"
     else
         log_error "Timed out waiting for health endpoint. Recent logs:"
-        rexec "tail -n 30 '$REMOTE_LOG_FILE'" || true
+        rexec exec "tail -n 30 '$REMOTE_LOG_FILE'" || true
         exit 1
     fi
 }
 
 do_status() {
-    rexec "
+    rexec exec "
         PID=\"\"
         ALIVE=\"NO\"
         HEALTH=\"UNHEALTHY / DOWN\"
@@ -108,7 +108,7 @@ do_status() {
 }
 
 do_check_env() {
-    rexec "cd $REMOTE_DIR && uv run python -c \"
+    rexec exec "cd $REMOTE_DIR && uv run python -c \"
 import sys
 print('=' * 45)
 print('xfusion Remote Environment Check')
@@ -154,7 +154,7 @@ case "$ACTION" in
         ;;
     logs)
         log_info "Tailing remote log: $REMOTE_LOG_FILE (Press Ctrl+C to stop)..."
-        rexec "tail -f -n 50 $REMOTE_LOG_FILE"
+        rexec exec "tail -f -n 50 $REMOTE_LOG_FILE"
         ;;
     check-env)
         do_check_env

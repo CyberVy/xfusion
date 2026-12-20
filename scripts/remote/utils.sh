@@ -66,7 +66,7 @@ resolve_remote_dir() {
     log_info "Detecting remote agent workspace..."
     local remote_pwd=""
     for _ in 1 2 3; do
-        remote_pwd=$(rexec "pwd" 2>/dev/null | grep -E '^/' | tail -n 1 | tr -d '\r\n')
+        remote_pwd=$(rexec exec "pwd" 2>/dev/null | grep -E '^/' | tail -n 1 | tr -d '\r\n')
         if [ -n "$remote_pwd" ]; then
             break
         fi
