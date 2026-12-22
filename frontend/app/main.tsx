@@ -1,6 +1,7 @@
 import { createRoot } from "react-dom/client"
-import "./globals.css"
-import App from "./App"
+import { App } from "@/blocks"
+import { settings_controller } from "@/core/controllers/settings_controller"
+import { mount_debug_controllers } from "@/core/controllers/mount"
 import { consola } from "consola"
 import { is_in_native } from "@/infra/device"
 import { register_runtime_inject_script } from "@/infra/runtime_inject"
@@ -24,8 +25,24 @@ async function init_runtime_inject(): Promise<void> {
     }
 }
 
+function apply_url_params(): void {
+    // Handle URL parameter for API configuration (e.g., https://app.domain/?api=http://gpu.server:8000)
+    try {
+        const url = new URL(location.href)
+        const query_api = url.searchParams.get("api")
+        if (query_api) {
+            settings_controller.set("api_url", query_api)
+            history.replaceState(null, "", "/")
+        }
+    } catch {
+        // Ignore SSR/URL parsing issues
+    }
+}
+
 function mount() {
     void init_runtime_inject().finally(() => {
+        mount_debug_controllers()
+        apply_url_params()
         const root_element = document.getElementById("root")
         if (root_element) {
             createRoot(root_element).render(<App />)

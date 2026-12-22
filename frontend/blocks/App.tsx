@@ -1,33 +1,20 @@
 "use client"
 
+import "./globals.css"
 import { WandSparkles, Box, Images, Settings } from "lucide-react"
-import { useState, useEffect } from "react"
-import { WorkspaceView, ModelManageView, GalleryView, SettingsView, LaunchAnimation } from "@/blocks"
+import { useState } from "react"
 import { ViewSwitcher } from "@/components"
-import { settings_controller } from "@/core/controllers/settings_controller"
-import { mount_debug_controllers } from "@/core/controllers/mount"
+import { WorkspaceView } from "./WorkspaceView"
+import { ModelManageView } from "./ModelManageView"
+import { GalleryView } from "./GalleryView"
+import { SettingsView } from "./SettingsView"
+import { LaunchAnimation } from "./LaunchAnimation"
 
 type ActiveView = "create" | "models" | "gallery" | "settings"
 
-export default function App() {
+export function App() {
     const [show_launch_animation, set_show_launch_animation] = useState(true)
     const [active_view, set_active_view] = useState<ActiveView>("create")
-
-    useEffect(() => {
-        mount_debug_controllers()
-
-        // Handle URL parameter for API configuration (e.g., https://app.domain/?api=http://gpu.server:8000)
-        try {
-            const url = new URL(location.href)
-            const query_api = url.searchParams.get("api")
-            if (query_api) {
-                settings_controller.set("api_url", query_api)
-                history.replaceState(null, "", "/")
-            }
-        } catch {
-            // Ignore SSR/URL parsing issues
-        }
-    }, [])
 
     return (
         <>
