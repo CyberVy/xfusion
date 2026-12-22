@@ -3,30 +3,30 @@
 import "./globals.css"
 import { WandSparkles, Box, Images, Settings } from "lucide-react"
 import { useState } from "react"
-import { ViewSwitcher } from "@/components"
+import { ScreenSwitcher } from "@/components"
 import { WorkspaceScreen } from "./workspace"
 import { ModelManageScreen } from "./models"
 import { GalleryScreen } from "./gallery"
 import { SettingsScreen } from "./settings"
 import { LaunchAnimation } from "./LaunchAnimation"
 
-type ActiveView = "create" | "models" | "gallery" | "settings"
+type ActiveScreen = "create" | "models" | "gallery" | "settings"
 
 export function App() {
     const [show_launch_animation, set_show_launch_animation] = useState(true)
-    const [active_view, set_active_view] = useState<ActiveView>("create")
+    const [active_screen, set_active_screen] = useState<ActiveScreen>("create")
 
     return (
         <>
             <div className="min-h-screen" {...(show_launch_animation ? { inert: true } : {})}>
-                <ViewSwitcher<ActiveView>
+                <ScreenSwitcher<ActiveScreen>
                     id="xfusion_switcher"
                     toolbar_layout="bottom-floating"
                     toolbar_hidden={show_launch_animation}
-                    active_view_id={active_view}
-                    on_view_change={set_active_view}
+                    active_screen_id={active_screen}
+                    on_screen_change={set_active_screen}
                     keep_alive_default={true}
-                    views={[
+                    screens={[
                         {
                             id: "create",
                             icon: <WandSparkles width={22} height={22} />,

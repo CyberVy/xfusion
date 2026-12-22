@@ -12,7 +12,7 @@ import {
     Modal,
     Text,
     VirtualGrid,
-    view_switcher_controller
+    screen_switcher_controller
 } from "@/components"
 import { generation_controller } from "@/core/controllers"
 import { useController } from "@/components/hooks"
@@ -135,13 +135,13 @@ export function GalleryScreen() {
     const [cached_item, set_cached_item] = useState<GeneratedImageItem | null>(null)
 
     const open_inspection = useCallback((item: GeneratedImageItem) => {
-        view_switcher_controller.hide_toolbar()
+        screen_switcher_controller.hide_toolbar()
         set_inspected_item(item)
         set_cached_item(item)
     }, [])
 
     const close_inspection = useCallback(() => {
-        view_switcher_controller.show_toolbar()
+        screen_switcher_controller.show_toolbar()
         set_inspected_item(null)
     }, [])
 
@@ -152,7 +152,7 @@ export function GalleryScreen() {
         await generation_controller.delete_image(id)
         set_inspected_item((prev) => {
             if (prev?.id === id) {
-                view_switcher_controller.show_toolbar()
+                screen_switcher_controller.show_toolbar()
                 return null
             }
             return prev
@@ -164,7 +164,7 @@ export function GalleryScreen() {
             generation_controller.reuse_settings(item)
             generation_controller.select_image(item)
             close_inspection()
-            view_switcher_controller.switch_view("create", "xfusion_switcher")
+            screen_switcher_controller.switch_screen("create", "xfusion_switcher")
         },
         [close_inspection]
     )
