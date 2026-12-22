@@ -181,7 +181,7 @@ function ErrorText({ message }: { message: string | null }) {
     )
 }
 
-export function ModelManageView() {
+export function ModelManageScreen() {
     const state = useController(model_controller, { events: ["change"] })
 
     const [model_url, set_model_url] = useState("eramth/realism-sdxl")

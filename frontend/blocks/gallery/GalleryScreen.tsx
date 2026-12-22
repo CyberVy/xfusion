@@ -125,7 +125,7 @@ function GalleryArtworkCard({ item, on_inspect, on_reuse_prompt, on_delete }: Ga
     )
 }
 
-export function GalleryView() {
+export function GalleryScreen() {
     const history = useController(generation_controller, {
         events: ["history_change"],
         selector: select_history

@@ -4,10 +4,10 @@ import "./globals.css"
 import { WandSparkles, Box, Images, Settings } from "lucide-react"
 import { useState } from "react"
 import { ViewSwitcher } from "@/components"
-import { WorkspaceView } from "./WorkspaceView"
-import { ModelManageView } from "./ModelManageView"
-import { GalleryView } from "./GalleryView"
-import { SettingsView } from "./SettingsView"
+import { WorkspaceScreen } from "./workspace"
+import { ModelManageScreen } from "./models"
+import { GalleryScreen } from "./gallery"
+import { SettingsScreen } from "./settings"
 import { LaunchAnimation } from "./LaunchAnimation"
 
 type ActiveView = "create" | "models" | "gallery" | "settings"
@@ -33,7 +33,7 @@ export function App() {
                             native_icon: "wand.and.stars",
                             label: "Create",
                             swipe_enabled: false,
-                            content: <WorkspaceView />
+                            content: <WorkspaceScreen />
                         },
                         {
                             id: "models",
@@ -41,7 +41,7 @@ export function App() {
                             native_icon: "cube",
                             label: "Models",
                             swipe_enabled: false,
-                            content: <ModelManageView />
+                            content: <ModelManageScreen />
                         },
                         {
                             id: "gallery",
@@ -49,7 +49,7 @@ export function App() {
                             native_icon: "photo.on.rectangle.angled",
                             label: "Gallery",
                             swipe_enabled: false,
-                            content: <GalleryView />
+                            content: <GalleryScreen />
                         },
                         {
                             id: "settings",
@@ -57,7 +57,7 @@ export function App() {
                             native_icon: "gearshape",
                             label: "Settings",
                             swipe_enabled: false,
-                            content: <SettingsView />
+                            content: <SettingsScreen />
                         }
                     ]}
                 />

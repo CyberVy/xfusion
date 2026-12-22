@@ -23,7 +23,7 @@ function get_false(): boolean {
     return false
 }
 
-export function SettingsView() {
+export function SettingsScreen() {
     const api_url = useKeyedController(settings_controller, "api_url", "http://localhost:8000")
     const is_connected = useSyncExternalStore(subscribe_connection, get_is_connected, get_false)
     const history_count = useController(generation_controller, {
