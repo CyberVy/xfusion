@@ -1,4 +1,4 @@
-import { LocalForageMap } from "@/infra/storage/db"
+import { IndexedDbMap } from "@/infra/storage/db"
 import { BaseKeyedController } from "@/infra/base_controller"
 import { consola } from "consola"
 import { ApiClient } from "@/core/api"
@@ -8,7 +8,7 @@ const logger = consola.withTag("SettingsController")
 export type SettingsEventType = "set" | "delete" | "clear" | `set:${string}` | `delete:${string}`
 
 export class SettingsController extends BaseKeyedController<string, any, SettingsEventType> {
-    private settings_store = new LocalForageMap<any>("settings", "xfusion")
+    private settings_store = new IndexedDbMap<any>("settings", "xfusion")
     private memory_settings = new Map<string, any>()
     private _is_connected: boolean = false
 
@@ -22,9 +22,8 @@ export class SettingsController extends BaseKeyedController<string, any, Setting
     }
 
     private async init(): Promise<void> {
-        const keys = await this.settings_store.keys()
-        for (const key of keys) {
-            const value = await this.settings_store.get(key)
+        const entries = await this.settings_store.entries()
+        for (const [key, value] of entries) {
             if (value !== undefined) {
                 this.memory_settings.set(key, value)
                 const detail = { key, value }

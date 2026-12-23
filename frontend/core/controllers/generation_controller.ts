@@ -1,4 +1,4 @@
-import { BaseController, LocalForageMap } from "@/infra"
+import { BaseController, IndexedDbMap } from "@/infra"
 import { consola } from "consola"
 import { ApiClient } from "@/core/api"
 import { blob_to_data_url, data_url_to_blob } from "../image_blob"
@@ -126,7 +126,7 @@ function is_same_progress(a: GenerationProgress | null, b: GenerationProgress | 
 }
 
 export class GenerationController extends BaseController<GenerationState> {
-    private history_store = new LocalForageMap<StoredGeneratedImage>("history", "xfusion")
+    private history_store = new IndexedDbMap<StoredGeneratedImage>("history", "xfusion")
     private current_abort_controller: AbortController | null = null
     private preview_request_id = 0
 

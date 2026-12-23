@@ -26,7 +26,7 @@ Designed with a modern **Client-Server Decoupled Architecture**:
 - **Schedulers / Samplers**:
     - DPM++ 2M Karras, DPM++ SDE Karras, Euler, Euler A, DDIM, UniPC, Heun, and more
 - **Client Features**:
-    - Full client-side persistent storage (**IndexedDB** via `localforage`) for generation history, prompts, and gallery
+    - Full client-side persistent storage (**IndexedDB**) for generation history, prompts, and gallery
     - Real-time denoising progress tracking and cancel-safe polling
     - One-click configuration via URL query parameters (`?api=...`)
     - Cross-platform support: Web SPA, PWA, and native Desktop/Mobile via Tauri 2.0
@@ -205,4 +205,4 @@ Generation requests accept optional `control_image`, `control_scale`, `canny_low
 All inference output images are streamed and returned as in-memory Base64 Data URIs:
 
 - **No temporary or cached images** are saved to the GPU server's disk during generation.
-- All generation history, prompt records, and image blobs are saved on the client side in **IndexedDB** (`localforage`), keeping the backend 100% stateless and safe for multi-tenant or ephemeral container environments.
+- All generation history, prompt records, and image blobs are saved on the client side in **IndexedDB**, keeping the backend 100% stateless and safe for multi-tenant or ephemeral container environments.
