@@ -113,7 +113,14 @@ export function MaskPainter({ image_url, on_mask_change }: MaskPainterProps) {
                 <Text variant="caption" tone="inherit" mono align="right" className="w-8">
                     {brush_size}
                 </Text>
-                <Button variant="secondary" size="xs" shape="rounded" className="h-7" onClick={clear_mask}>
+                <Button
+                    variant="secondary"
+                    size="xs"
+                    shape="rounded"
+                    motion="rubber"
+                    className="h-7"
+                    onClick={clear_mask}
+                >
                     Clear mask
                 </Button>
             </div>

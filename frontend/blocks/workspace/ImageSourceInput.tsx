@@ -107,6 +107,7 @@ export function ImageSourceInput({ image_url, on_change, children }: ImageSource
                             variant="secondary"
                             size="sm"
                             shape="pill"
+                            motion="glass"
                             className="h-8 font-medium"
                             onClick={open_file_picker}
                         >
@@ -116,6 +117,7 @@ export function ImageSourceInput({ image_url, on_change, children }: ImageSource
                             variant="ghost"
                             size="sm"
                             shape="pill"
+                            motion="glass"
                             className="h-8 font-medium"
                             onClick={() => on_change(null)}
                         >

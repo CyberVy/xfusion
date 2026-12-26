@@ -107,6 +107,7 @@ function GalleryArtworkCard({ item, on_inspect, on_reuse_prompt, on_delete }: Ga
                         variant="unstyled"
                         size="icon"
                         shape="pill"
+                        motion="glass"
                         onPointerDown={(e) => e.stopPropagation()}
                         onClick={(e) => on_delete(item.id, e)}
                         className="size-7 bg-ui-scrim text-ui-label-overlay opacity-0 group-hover:opacity-100 focus-visible:opacity-100 hover:bg-ui-scrim-strong"
@@ -234,6 +235,7 @@ export function GalleryScreen() {
                                         variant="outline"
                                         size="icon"
                                         shape="pill"
+                                        motion="rubber"
                                         className="size-7"
                                         onClick={close_inspection}
                                         aria-label="Close"

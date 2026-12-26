@@ -155,6 +155,7 @@ function LoraAdapterRow({ name, weight }: { name: string; weight: number }) {
                             variant="ghost"
                             size="icon"
                             shape="pill"
+                            motion="rubber"
                             onClick={() => model_controller.delete_lora(name)}
                             title="Remove adapter"
                             aria-label={`Remove ${name}`}
@@ -462,6 +463,7 @@ export function ModelManageScreen() {
                                     variant="secondary"
                                     size="sm"
                                     shape="pill"
+                                    motion="glass"
                                     className="h-8 font-medium"
                                     onClick={() => model_controller.set_loras_enabled(true)}
                                     disabled={active_loras.length === 0 || loras_enabled}
@@ -472,6 +474,7 @@ export function ModelManageScreen() {
                                     variant="secondary"
                                     size="sm"
                                     shape="pill"
+                                    motion="glass"
                                     className="h-8 font-medium"
                                     onClick={() => model_controller.set_loras_enabled(false)}
                                     disabled={active_loras.length === 0 || !loras_enabled}

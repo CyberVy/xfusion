@@ -1,7 +1,15 @@
 "use client"
 
 import { Download, RefreshCw, WandSparkles, Copy, Trash2, Image } from "lucide-react"
-import { Button, ContextMenu, EmptyState, HorizontalScroller, Image as ImageView, Text } from "@/components"
+import {
+    Button,
+    ContextMenu,
+    EmptyState,
+    HorizontalScroller,
+    Image as ImageView,
+    Text,
+    button_effects
+} from "@/components"
 import { useController } from "@/components/hooks"
 import { generation_controller } from "@/core/controllers"
 import type { GeneratedImageItem } from "@/core/api"
@@ -56,6 +64,7 @@ function GenerationProgressOverlay() {
                 variant="ghost"
                 size="xs"
                 shape="pill"
+                motion="glass"
                 onClick={() => generation_controller.cancel_generation()}
                 className="underline mt-0.5"
             >
@@ -162,6 +171,8 @@ function SelectedResultStage() {
                             variant="secondary"
                             size="sm"
                             shape="pill"
+                            motion="glass"
+                            click_effect={button_effects.bounce(1, 1.08)}
                             className="h-9 px-3.5 font-medium"
                             onClick={() => generation_controller.reuse_settings(selected)}
                             title="Copy prompt, seed and size into the editor"

@@ -3,7 +3,7 @@
 import { Check, ChevronDown, RefreshCw, WandSparkles } from "lucide-react"
 import { useState } from "react"
 import type { ReactNode } from "react"
-import { Button, Range, SectionHeader, Select, Text, TextField } from "@/components"
+import { Button, Range, SectionHeader, Select, Text, TextField, button_effects } from "@/components"
 import { useController } from "@/components/hooks"
 import { generation_controller, model_controller } from "@/core/controllers"
 import type { GenerationTaskType, SystemInfo } from "@/core/api"
@@ -214,6 +214,7 @@ function WorkspaceInputsSection() {
                         key={item.id}
                         variant="unstyled"
                         shape="pill"
+                        motion="glass"
                         aria-pressed={selected_mode === item.id}
                         onClick={() => generation_controller.set_mode(item.id)}
                         className={`h-9 text-xs sm:text-sm font-medium ${
@@ -262,6 +263,7 @@ function WorkspaceInputsSection() {
                             variant={inputs.use_controlnet ? "primary" : "secondary"}
                             size="auto"
                             shape="pill"
+                            motion="glass"
                             aria-pressed={inputs.use_controlnet}
                             onClick={() => generation_controller.set_use_controlnet(!inputs.use_controlnet)}
                             className="h-10 px-4 text-sm font-medium"
@@ -444,6 +446,7 @@ function WorkspaceGenerateSection() {
                     variant="primary"
                     size="auto"
                     shape="none"
+                    motion="rubber"
                     className="w-full h-12 rounded-2xl text-sm font-semibold"
                     onClick={() => generation_controller.generate()}
                     disabled={!can_generate}
@@ -671,6 +674,8 @@ function SamplingSection() {
                     <Button
                         variant="secondary"
                         size="sm"
+                        motion="rubber"
+                        click_effect={button_effects.bounce(1, 1.1)}
                         className="h-10 px-3.5 font-medium"
                         onClick={() =>
                             generation_controller.set_params({
@@ -683,6 +688,7 @@ function SamplingSection() {
                     <Button
                         variant="secondary"
                         size="sm"
+                        motion="rubber"
                         className="h-10 px-3.5 font-medium"
                         onClick={() => generation_controller.set_params({ seed: null })}
                         disabled={seed === null}
